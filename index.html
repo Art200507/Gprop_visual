@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gprop + preprop · Code Visual</title>
+<meta name="description" content="A visual guide to the gprop RF simulator and its preprocessing pipeline: from raw LiDAR and sensor data to signal maps, with clearly separated implemented, synthetic-demo, historical and proposed work. UB / Malandra Lab.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --ink-0:#05070D;--ink-1:#0A0E1A;--ink-2:#0F1526;--ink-3:#151D33;
+  --hair:rgba(236,228,212,.09);--hair-2:rgba(236,228,212,.18);
+  --paper:#F2ECE1;--paper-dim:#C9C1B3;--paper-faint:#948D82;
+  --electric:#3D7BFF;--electric-2:#6E9BFF;--cyan:#3FE0E8;--amber:#FFB547;--violet:#A48BFF;--rose:#FF7A8A;--moss:#7BD88F;
+  --focus:#FFD27A;
+  --display:'Iowan Old Style','Charter','Source Serif 4','Palatino Linotype','Book Antiqua',Georgia,serif;
+  --sans:'Inter','SF Pro Text',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:'JetBrains Mono','SF Mono',ui-monospace,Menlo,Consolas,monospace;
+  --gut:clamp(16px,4.5vw,56px);--sec:clamp(80px,12vh,160px);
+  --r1:4px;--r2:10px;--r3:18px;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --shadow:0 1px 0 rgba(242,236,225,.06) inset,0 30px 60px -30px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink-0);color:var(--paper);font:16px/1.65 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(1200px 700px at 85% -10%,rgba(61,123,255,.13),transparent 60%),radial-gradient(900px 600px at -10% 30%,rgba(63,224,232,.05),transparent 60%);background-repeat:no-repeat}
+@media(min-width:700px){body{font-size:17px}}
+a{color:var(--paper);text-decoration:underline;text-decoration-color:var(--electric);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-color:var(--cyan)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+button,input,select{font:inherit;color:inherit}
+.skip{position:absolute;left:-999px;top:8px;background:var(--focus);color:#000;padding:8px 12px;z-index:100;border-radius:6px}
+.skip:focus{left:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--gut)}
+.mono{font-family:var(--mono);font-feature-settings:"tnum","zero"}
+.muted{color:var(--paper-dim)}
+.faint{color:var(--paper-faint)}
+.small{font-size:14px;line-height:1.5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:50;background:rgba(5,7,13,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
+.nav-in{display:flex;align-items:center;gap:12px;height:56px;max-width:1400px;margin:0 auto;padding:0 var(--gut)}
+.brand{font-family:var(--display);font-size:19px;white-space:nowrap;text-decoration:none;color:var(--paper)}
+.brand b{color:var(--cyan);font-weight:500}
+.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--paper-faint);padding:8px 10px;border-radius:999px;white-space:nowrap}
+.navlinks a:hover{color:var(--paper)}
+.navlinks a[aria-current="true"]{color:var(--ink-0);background:var(--paper)}
+.navlinks a span{opacity:.6;margin-right:4px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hair-2);background:rgba(242,236,225,.04);color:var(--paper);border-radius:999px;padding:9px 16px;font:600 13px/1 var(--sans);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s}
+.btn:hover{background:rgba(242,236,225,.1);border-color:var(--paper-faint)}
+.btn.pri{background:var(--paper);color:var(--ink-0);border-color:var(--paper)}
+.btn.pri:hover{background:#fff}
+.btn.sm{padding:7px 12px;font-size:12px}
+.nav .btn .lbl{display:none}
+@media(min-width:760px){.nav .btn .lbl{display:inline}}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:linear-gradient(90deg,var(--electric),var(--cyan));transform-origin:0 50%;transform:scaleX(0)}
+
+/* STATUS */
+.st{display:inline-flex;align-items:center;gap:7px;font:600 11px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;vertical-align:middle}
+.st::before{content:"";width:8px;height:8px;flex:none}
+@media(max-width:520px){.st{white-space:normal;max-width:100%}}
+.st-impl{color:var(--cyan)}.st-impl::before{background:var(--cyan)}
+.st-demo{color:var(--violet)}.st-demo::before{border:1.5px solid var(--violet);transform:rotate(45deg);width:7px;height:7px}
+.st-hist{color:var(--amber)}.st-hist::before{background:var(--amber);border-radius:50%}
+.st-prop{color:var(--rose);border-style:dashed}.st-prop::before{border:1.5px dashed var(--rose);border-radius:2px}
+.st-bob{color:var(--electric-2)}.st-bob::before{background:var(--electric-2);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.legend{display:flex;flex-wrap:wrap;gap:10px}
+.legend-board{display:grid;gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r3);overflow:hidden}
+@media(min-width:720px){.legend-board{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.legend-board{grid-template-columns:repeat(4,1fr)}}
+.legend-board > div{background:var(--ink-1);padding:22px}
+.legend-board p{margin:12px 0 0;font-size:15px;color:var(--paper-dim)}
+.legend-board .no{margin-top:10px;font-size:13px;color:var(--paper-faint)}
+
+/* PRIVATE REPO LINKS */
+a.priv::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.3em;vertical-align:.02em;opacity:.7;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.refcopy{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;margin-left:2px;padding:0 4px;border:1px solid var(--hair);border-radius:6px;background:transparent;color:var(--paper-faint);font:600 10px/1 var(--mono);cursor:pointer;vertical-align:middle}
+.refcopy:hover{color:var(--paper);border-color:var(--hair-2)}
+@media (forced-colors:active){a.priv::after{background:LinkText}}
+
+/* HERO */
+.hero{position:relative;padding:clamp(40px,8vh,96px) 0 40px;overflow:hidden}
+.hero-grid{display:grid;gap:28px;align-items:center;grid-template-columns:minmax(0,1fr)}
+.hero-grid>*{min-width:0}
+@media(min-width:1000px){.hero-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+.eyebrow{font:600 12px/1.2 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:12px}
+.eyebrow::after{content:"";height:1px;width:48px;background:currentColor;opacity:.6}
+h1{font-family:var(--display);font-weight:500;font-size:clamp(44px,7.4vw,112px);line-height:.98;letter-spacing:-.025em;margin:18px 0 22px;text-wrap:balance}
+h1 .plus{color:var(--cyan);font-style:italic}
+h1 .sub{display:block;font-size:.42em;line-height:1.12;letter-spacing:-.012em;color:var(--paper-dim);margin-top:14px}
+h1 .sub em{color:var(--amber)}
+.lede{font-size:clamp(17px,1.45vw,21px);color:var(--paper-dim);max-width:62ch;margin:0 0 22px;text-wrap:pretty}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r2);overflow:hidden;margin-top:28px}
+.stats div{background:rgba(10,14,26,.9);padding:14px 14px 12px}
+.stats b{display:block;font-family:var(--display);font-weight:500;font-size:clamp(30px,4vw,52px);line-height:1;font-feature-settings:"lnum","tnum"}
+.stats span{display:block;overflow-wrap:anywhere;font-size:12px;color:var(--paper-faint);margin-top:6px;line-height:1.35}
+.hero-art{position:relative;aspect-ratio:4/3;width:100%;min-height:280px}
+.hero-art svg{width:100%;height:100%;display:block;overflow:visible}
+.hero-cap{position:absolute;right:0;bottom:-4px;font:11px/1.3 var(--mono);color:var(--paper-faint);letter-spacing:.04em}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 4.8s var(--ease) infinite}
+@keyframes ring{0%{transform:scale(.15);opacity:.9}100%{transform:scale(1);opacity:0}}
+.ray{stroke-dasharray:6 10;animation:dash 3.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-64}}
+.bld{animation:rise .9s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* SECTIONS */
+section.sec{padding:var(--sec) 0 0;scroll-margin-top:64px}
+.sec-head{display:grid;gap:10px;margin-bottom:40px;border-top:1px solid var(--hair);padding-top:28px;position:relative}
+@media(min-width:900px){.sec-head{grid-template-columns:180px minmax(0,1fr);gap:40px}}
+.num{font-family:var(--display);font-size:clamp(64px,9vw,132px);line-height:.85;color:transparent;-webkit-text-stroke:1px rgba(242,236,225,.35);font-feature-settings:"lnum"}
+h2{font-family:var(--display);font-weight:500;font-size:clamp(34px,5vw,72px);line-height:1.02;letter-spacing:-.02em;margin:10px 0 16px;text-wrap:balance}
+h2 em{font-style:italic;color:var(--cyan)}
+h2 em.a{color:var(--amber)}
+h2 em.v{color:var(--violet)}
+h2 em.r{color:var(--rose)}
+h3{font:600 clamp(18px,1.6vw,22px)/1.25 var(--sans);margin:0 0 8px}
+h4{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-faint);margin:18px 0 8px}
+p{margin:0 0 14px;max-width:70ch;text-wrap:pretty}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols.wide{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.panel{background:linear-gradient(180deg,rgba(21,29,51,.65),rgba(10,14,26,.8));border:1px solid var(--hair);border-radius:var(--r3);padding:clamp(16px,2.4vw,28px);box-shadow:var(--shadow);position:relative;min-width:0}
+.panel.prop{border:1px dashed rgba(255,122,138,.55)}
+.panel.demo{border-color:rgba(164,139,255,.35)}
+.panel.hist{border-color:rgba(255,181,71,.35)}
+.panel-top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.note{border-left:2px solid var(--amber);padding:6px 0 6px 14px;color:var(--paper-dim);font-size:14px;margin:14px 0;max-width:75ch}
+.note.r{border-color:var(--rose)}.note.c{border-color:var(--cyan)}.note.v{border-color:var(--violet)}
+.water{position:absolute;right:14px;bottom:10px;font:600 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(164,139,255,.7);pointer-events:none}
+.water.r{color:rgba(255,122,138,.75)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--hair-2);border-radius:999px;background:rgba(5,7,13,.5)}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:999px;font:600 12px/1.1 var(--sans);color:var(--paper-dim);cursor:pointer}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--paper);color:var(--ink-0)}
+.ctl{display:grid;gap:6px;margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--paper-dim)}
+.ctl output{font-family:var(--mono);color:var(--paper)}
+input[type=range]{width:100%;accent-color:var(--electric);height:28px;background:transparent}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--paper-faint);font-family:var(--mono);font-size:12px;padding-top:2px}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;font:12px/1.3 var(--mono);padding:3px 8px;border:1px solid var(--hair-2);border-radius:6px;color:var(--paper-dim);margin:2px 4px 2px 0;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+a.chip:hover{border-color:var(--cyan);color:var(--paper)}
+.big-eq{font-family:var(--mono);font-size:clamp(15px,2vw,22px);line-height:1.6;padding:16px;border-radius:var(--r2);background:rgba(5,7,13,.6);border:1px solid var(--hair);overflow-x:auto;white-space:nowrap}
+.big-eq .m{color:var(--amber)}.big-eq .s{color:var(--cyan)}.big-eq .o{color:var(--paper)}.big-eq .x{color:var(--rose)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--hair);vertical-align:top}
+td{overflow-wrap:anywhere}
+#inputsTable td:first-child{overflow-wrap:normal;white-space:nowrap}
+.tscroll td{overflow-wrap:normal}
+th{font:600 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--paper-faint)}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--hair);border-radius:var(--r2)}
+.tscroll table{min-width:560px}
+td.na{color:var(--paper-faint);font-style:italic}
+td[tabindex]{cursor:pointer}
+td[tabindex]:hover{background:rgba(242,236,225,.04)}
+td[tabindex][aria-selected="true"]{background:rgba(255,181,71,.12);box-shadow:inset 0 0 0 1px rgba(255,181,71,.5)}
+svg text{font-family:var(--mono)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--d,0)*70ms)}
+.rv.in{opacity:1;transform:none}
+.no-js .rv{opacity:1;transform:none}
+
+/* PIPELINE */
+.lanes{display:grid;gap:18px}
+.lane{border:1px solid var(--hair);border-radius:var(--r3);padding:16px;background:rgba(10,14,26,.6)}
+.lane-t{font:600 11px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-faint);margin-bottom:12px}
+.flow{display:flex;flex-wrap:wrap;gap:8px 0;list-style:none;margin:0;padding:0;align-items:stretch}
+.flow li{display:flex;align-items:center}
+.flow li:not(:last-child)::after{content:"→";color:var(--paper-faint);margin:0 8px;font-family:var(--mono)}
+.node{display:block;text-align:left;border:1px solid var(--hair-2);background:var(--ink-2);border-radius:12px;padding:10px 12px;cursor:pointer;min-width:120px;transition:transform .25s var(--ease),border-color .2s,background .2s}
+.node:hover{transform:translateY(-2px);background:var(--ink-3)}
+.node b{display:block;font:600 14px/1.2 var(--sans)}
+.node small{display:block;font:11px/1.3 var(--mono);color:var(--paper-faint);margin-top:4px}
+.node.impl{border-left:3px solid var(--cyan)}.node.demo{border-left:3px solid var(--violet)}.node.hist{border-left:3px solid var(--amber)}.node.prop{border:1px dashed var(--rose)}.node.bob{border-left:3px solid var(--electric-2)}
+
+/* schema */
+.schema-grid{display:flex;flex-wrap:wrap;gap:6px}
+.col{border:1px solid var(--hair-2);background:var(--ink-2);border-radius:8px;padding:6px 9px;font:12px/1.2 var(--mono);cursor:pointer;color:var(--paper-dim);display:inline-flex;gap:6px;align-items:baseline}
+.col i{font-style:normal;color:var(--paper-faint);font-size:10px}
+.col.k{border-color:rgba(242,236,225,.5);color:var(--paper)}
+.col.t{border-color:var(--amber);color:var(--amber)}
+.col.dg{border-style:dashed}
+.col.f6{box-shadow:inset 0 -2px 0 var(--violet)}
+.col[aria-pressed="true"]{background:var(--paper);color:var(--ink-0)}
+.col.dim{opacity:.25}
+.rolebar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:8px 0 6px}
+.rolebar span{display:block;height:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--paper-faint);font-family:var(--mono)}
+.legend-row i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.detail{min-height:150px;border-top:1px solid var(--hair);margin-top:16px;padding-top:14px}
+
+/* timeline */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:0}
+.steps > li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--hair)}
+.steps > li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:500 22px/1 var(--display);color:var(--paper-faint);padding-top:3px}
+.steps .where{font:12px/1.4 var(--mono);color:var(--cyan)}
+.steps p{margin:4px 0 6px;font-size:15px;color:var(--paper-dim)}
+.io{font:12px/1.4 var(--mono);color:var(--paper-faint)}
+.io b{color:var(--paper-dim);font-weight:500}
+
+/* code */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--hair);scrollbar-width:thin}
+.tabs button{border:0;background:transparent;padding:12px 14px;font:600 12px/1.2 var(--sans);color:var(--paper-faint);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;display:flex;gap:8px;align-items:center}
+.tabs button[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--cyan)}
+.tabs .dot{width:7px;height:7px;border-radius:50%}
+.codebox{position:relative;margin-top:0}
+.codehead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0}
+pre.code{margin:0;background:#04060B;border:1px solid var(--hair);border-radius:var(--r2);padding:16px 0;overflow:auto;max-height:520px;font:13px/1.6 var(--mono);tab-size:4}
+pre.code code{display:block;min-width:max-content}
+pre.code .ln{display:block;padding:0 16px 0 0}
+pre.code .ln::before{content:attr(data-n);display:inline-block;width:46px;padding-right:14px;text-align:right;color:rgba(242,236,225,.25);user-select:none}
+pre.code .ln.hl{background:rgba(255,181,71,.1);box-shadow:inset 2px 0 0 var(--amber)}
+.tk-c{color:#6f7a90;font-style:italic}.tk-s{color:#9fe3a8}.tk-k{color:#ff9ec7}.tk-n{color:var(--amber)}.tk-f{color:#8fb6ff}.tk-p{color:#c9b8ff}
+.pseudo-banner{font:600 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--rose);border:1px dashed var(--rose);border-radius:8px;padding:8px 10px;margin-bottom:8px;display:inline-block}
+
+/* explorer */
+.xbar{display:grid;gap:12px;margin-bottom:18px}
+@media(min-width:900px){.xbar{grid-template-columns:minmax(0,1fr) auto}}
+.search{width:100%;padding:13px 16px 13px 42px;border-radius:999px;border:1px solid var(--hair-2);background:var(--ink-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23948D82' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l4 4'/%3E%3C/svg%3E") 16px 50% no-repeat;font-size:15px}
+.search::placeholder{color:var(--paper-faint)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.fbtn{border:1px solid var(--hair-2);background:transparent;border-radius:999px;padding:6px 11px;font:600 12px/1.2 var(--sans);color:var(--paper-dim);cursor:pointer}
+.fbtn[aria-pressed="true"]{background:var(--paper);color:var(--ink-0);border-color:var(--paper)}
+.xgrid{display:grid;gap:12px}
+@media(min-width:760px){.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){.xgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{border:1px solid var(--hair);border-radius:14px;background:var(--ink-1);display:flex;flex-direction:column;min-width:0;transition:border-color .2s}
+.card:hover{border-color:var(--hair-2)}
+.card.open{grid-column:1/-1;border-color:var(--paper-faint)}
+.card.prop{border-style:dashed;border-color:rgba(255,122,138,.45)}
+.card-h{all:unset;box-sizing:border-box;display:block;padding:16px 16px 14px;cursor:pointer;width:100%}
+.card-h:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:14px}
+.card-path{font:600 14px/1.3 var(--mono);color:var(--paper);word-break:break-all}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.card-p{font-size:14px;color:var(--paper-dim);margin:0}
+.card-b{padding:0 16px 18px;border-top:1px solid var(--hair)}
+.card-b .cols{gap:18px}
+.card-b ul{margin:4px 0 0;padding-left:18px;font-size:14px;color:var(--paper-dim)}
+.card-b li{margin:3px 0}
+.count{font:12px/1 var(--mono);color:var(--paper-faint);margin:10px 0 0}
+
+/* models */
+.mgrid{display:grid;gap:12px}
+@media(min-width:640px){.mgrid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.mgrid{grid-template-columns:repeat(3,1fr)}}
+.mcard{border:1px solid rgba(164,139,255,.25);border-radius:14px;padding:16px;background:var(--ink-1);position:relative;overflow:hidden}
+.mcard svg{width:100%;height:92px;display:block;margin:6px 0}
+.bar{height:6px;background:rgba(242,236,225,.08);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));border-radius:inherit}
+.mstep{font:12px/1.4 var(--mono);color:var(--paper-faint);margin-top:8px;min-height:2.8em}
+.mcfg{font:11px/1.45 var(--mono);color:var(--paper-dim);margin-top:6px}
+
+/* misc figures */
+figure{margin:0}
+.fig svg,.fig canvas{width:100%;display:block}
+figcaption{font-size:13px;color:var(--paper-faint);margin-top:10px;line-height:1.45}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r2);overflow:hidden;margin-top:12px}
+.readout div{background:var(--ink-1);padding:10px 12px}
+.readout b{display:block;font:500 22px/1.1 var(--display);font-feature-settings:"tnum"}
+.readout span{font:11px/1.3 var(--mono);color:var(--paper-faint);text-transform:uppercase;letter-spacing:.06em}
+canvas:focus-visible{outline:2px solid var(--focus)}
+.maplist{display:grid;gap:10px}
+.maprow{display:grid;gap:10px;padding:14px;border:1px solid var(--hair);border-radius:12px;background:var(--ink-1)}
+@media(min-width:800px){.maprow{grid-template-columns:200px 24px minmax(0,1fr) auto;align-items:center}}
+.maprow .from{font:600 13px/1.3 var(--mono);text-decoration:line-through;text-decoration-color:var(--rose);color:var(--paper-dim)}
+.maprow .arrow{color:var(--paper-faint);font-family:var(--mono)}
+.maprow .to{font-size:14px;color:var(--paper-dim)}
+.maprow .to code{color:var(--paper);font-family:var(--mono);font-size:13px}
+footer{margin-top:var(--sec);border-top:1px solid var(--hair);padding:48px 0 80px;background:linear-gradient(180deg,transparent,rgba(61,123,255,.05))}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--paper);color:var(--ink-0);padding:10px 16px;border-radius:999px;font:600 13px/1 var(--sans);opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+}
+@media (forced-colors:active){.st,.node,.panel,.card{border:1px solid CanvasText}}
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" role="banner">
+  <div class="nav-in">
+    <a class="brand" href="#top">gprop <b>+</b> preprop</a>
+    <nav class="navlinks" aria-label="Sections" id="navlinks">
+      <a href="#pipeline"><span>01</span>Pipeline</a>
+      <a href="#data"><span>02</span>Data</a>
+      <a href="#preproc"><span>03</span>Preprocess</a>
+      <a href="#sim"><span>04</span>Simulate</a>
+      <a href="#join"><span>05</span>Join</a>
+      <a href="#residual"><span>06</span>Residual</a>
+      <a href="#centering"><span>07</span>Centering</a>
+      <a href="#splits"><span>08</span>Splits</a>
+      <a href="#models"><span>09</span>Models</a>
+      <a href="#results"><span>10</span>Results</a>
+      <a href="#transfer"><span>11</span>Transfer</a>
+      <a href="#heatmap"><span>12</span>Map</a>
+      <a href="#code"><span>13</span>Code</a>
+      <a href="#files"><span>14</span>Files</a>
+      <a href="#evidence"><span>15</span>Evidence</a>
+    </nav>
+    <button class="btn sm" type="button" data-download aria-label="Download this page as HTML"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12"/></svg><span class="lbl">HTML</span></button>
+  </div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+<!-- HERO -->
+<div class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">UB / Malandra Lab · code explainer</div>
+      <h1>gprop <span class="plus">+</span> preprop<span class="sub">From Raw Sensor Data to <em>Corrected Signal Maps</em></span></h1>
+      <p class="lede">gprop turns LiDAR, building footprints and terrain into a digital twin, then traces every 5&nbsp;m receiver cell back to its strongest transmitter. This page walks through the real C and Python that do it, the field and weather data around it, and the proposed step that would learn what the physics misses.</p>
+      <div class="legend" aria-label="Status legend">
+        <span class="st st-impl">Implemented gprop</span>
+        <span class="st st-demo">Synthetic ML demo</span>
+        <span class="st st-hist">Historical weather study</span>
+        <span class="st st-prop">Proposed integration</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn pri" href="#pipeline">Start the walkthrough</a>
+        <a class="btn" href="https://github.com/WN4SS/gprop/tree/d5b621c9e360b81e5beff37e9e8d314a17c0b42c" target="_blank" rel="noopener">Source @ d5b621c ↗</a>
+        <button class="btn" type="button" data-download>Download HTML</button>
+      </div>
+      <p class="small faint" style="margin:-8px 0 0">gprop source links (marked with a lock) need access to the WN4SS/gprop repository; each also has a copyable <span class="mono">commit:path:lines</span> reference.</p>
+      <div class="stats" role="list">
+        <div role="listitem"><b>5 m</b><span>simulation grid, HEATMAP_RESOLUTION</span></div>
+        <div role="listitem"><b>33</b><span>heatmap.csv columns; not 33 model features</span></div>
+        <div role="listitem"><b>6</b><span>models in the synthetic demo</span></div>
+      </div>
+    </div>
+    <div class="hero-art">
+      <svg id="heroSvg" viewBox="0 0 800 600" role="img" aria-labelledby="heroT heroD"><title id="heroT">Isometric RF landscape</title><desc id="heroD">An illustrative isometric city block: a transmitter mast radiates signal rings over a tiled ground grid coloured by signal strength, past roof-plane buildings and diamond-shaped tree canopies, with amber drive-test points along a road.</desc></svg>
+      <div class="hero-cap">Illustration, not simulated output</div>
+    </div>
+  </div>
+</div>
+
+<!-- LEGEND BOARD -->
+<div class="wrap" style="margin-top:28px">
+  <div class="legend-board rv">
+    <div><span class="st st-impl">Implemented gprop</span><p>C simulator, LiDAR preprocessing and Python glue on <span class="mono">fix/tree-plane-cluster-loading @ d5b621c</span>. Bob's <span class="mono">bob-restructure @ aab09f8</span> is marked separately.</p><p class="no">Read from source, not run for this page.</p></div>
+    <div><span class="st st-demo">Synthetic ML demo</span><p><span class="mono">examples/gprop_ml_demo.py</span>: six regressors trained on 240 in-memory rows generated from a made-up formula.</p><p class="no">Not research results. It reads no gprop files.</p></div>
+    <div><span class="st st-hist">Historical weather study</span><p>The WN4SS weather study predicts per-sensor-centered measured RSRP in Buffalo and tests it in Elmira. MAEs are as the user reported them.</p><p class="no">These are not gprop-correction results.</p></div>
+    <div><span class="st st-prop">Proposed integration</span><p>Join measurements to the simulated grid, learn the residual and apply it to the map. Every proposed piece is drawn with dashed borders.</p><p class="no">Not implemented, so there are no metrics.</p></div>
+  </div>
+</div>
+
+<!-- 01 PIPELINE -->
+<section class="sec" id="pipeline" aria-labelledby="h-pipe">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">01</div><div><div class="eyebrow">The big picture</div><h2 id="h-pipe">Two rivers: a <em>physics</em> twin and the <em class="a">measurements</em> that test it.</h2><p class="lede">The top lane is implemented end to end. The bottom lane mixes real field logging, a synthetic demo, a historical study and proposed glue. Click any stage to jump to it.</p></div></div>
+  <div class="lanes">
+    <div class="lane rv"><div class="lane-t">Lane A · twin → simulation → map <span class="st st-impl" style="margin-left:8px">implemented</span></div>
+      <ol class="flow">
+        <li><button class="node impl" data-go="files" data-q="gui/map.c"><b>AOI + topology</b><small>gui/gui.c · map.c</small></button></li>
+        <li><button class="node impl" data-go="preproc"><b>fetch.py</b><small>OSM/MS footprints, 3DEP LiDAR</small></button></li>
+        <li><button class="node impl" data-go="preproc"><b>preproc</b><small>RANSAC roofs, tree diamonds</small></button></li>
+        <li><button class="node impl" data-go="data"><b>Twin files</b><small>buildings/trees.csv, ground.tif</small></button></li>
+        <li><button class="node impl" data-go="sim"><b>prop</b><small>best-server RSS per 5 m cell</small></button></li>
+        <li><button class="node impl" data-go="data"><b>heatmap.csv</b><small>33 cols, header</small></button></li>
+        <li><button class="node impl" data-go="files" data-q="heatmap.py"><b>heatmap.py</b><small>KMZ overlay</small></button></li>
+      </ol>
+    </div>
+    <div class="lane rv" style="--d:1"><div class="lane-t">Lane B · measure → align → learn → correct</div>
+      <ol class="flow">
+        <li><button class="node impl" data-go="files" data-q="Drive_Test"><b>Drive_Test.py</b><small>SNMP RSRP + NMEA GPS</small></button></li>
+        <li><button class="node prop" data-go="join"><b>Sensor→grid join</b><small>proposed</small></button></li>
+        <li><button class="node bob" data-go="residual"><b>Residual target</b><small>Bob aab09f8 · local proposed</small></button></li>
+        <li><button class="node hist" data-go="centering"><b>Centering</b><small>historical zero_mean</small></button></li>
+        <li><button class="node demo" data-go="splits"><b>Split</b><small>demo 192/48</small></button></li>
+        <li><button class="node demo" data-go="models"><b>Six models</b><small>synthetic demo</small></button></li>
+        <li><button class="node hist" data-go="results"><b>Weather MAE</b><small>Buffalo → Elmira</small></button></li>
+        <li><button class="node prop" data-go="heatmap"><b>Corrected map</b><small>proposed</small></button></li>
+      </ol>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 02 DATA -->
+<section class="sec" id="data" aria-labelledby="h-data">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">02</div><div><div class="eyebrow">Data sources &amp; schema</div><h2 id="h-data">33 columns are <em>not</em> 33 features.</h2><p class="lede"><span class="mono">prop</span> writes one row per 5&nbsp;m cell inside the AOI. Each row holds 2 position keys, 1 simulated RSS, 2 twin-quality diagnostics and 28 path descriptors, all computed for the strongest transmitter only.</p></div></div>
+
+  <div class="cols wide">
+    <div class="panel rv">
+      <div class="panel-top"><h3 style="margin:0">heatmap.csv explorer</h3>
+        <div class="seg" role="group" aria-label="Branch schema">
+          <button type="button" data-branch="local" aria-pressed="true">Local d5b621c</button>
+          <button type="button" data-branch="bob" aria-pressed="false">Bob aab09f8</button>
+          <button type="button" data-branch="master" aria-pressed="false">master 60cf87b</button>
+        </div>
+      </div>
+      <p class="small muted" id="branchNote"></p>
+      <div class="rolebar" id="rolebar" aria-hidden="true"></div>
+      <div class="legend-row" id="roleLegend"></div>
+      <div class="seg" role="group" aria-label="Filter columns by role" id="roleFilter" style="margin:14px 0 12px"></div>
+      <div class="schema-grid" id="schemaGrid" aria-label="Columns"></div>
+      <noscript><p class="small muted">Local d5b621c <span class="mono">heatmap.csv</span> (header, 33 columns, 1-based): 1-2 <b>position keys</b> x,y (EPSG:3857 m, 5 m grid cell); 3 <b>simulated target</b> rss (dBm, strongest transmitter); 4-7 path descriptors building_distance, foliage_distance, free_space_distance, vertical_angular_separation; 8-9 <b>twin-quality diagnostics</b> average_dt_error, maximum_dt_error (m, NaN without error raster); 10-11 v_vert, v_horiz (Fresnel v, −10 = no edge); 12-29 first/last/dominant edge dist, height and type (0 none, 1 building, 2 foliage) for the vertical and horizontal profiles; 30-33 building/foliage edge counts. That is 2 keys + 1 target + 2 diagnostics + 28 descriptors, not 33 features. Bob aab09f8 writes 31 headerless columns at measured points with column 3 = measured − simulated residual (dB).</p></noscript>
+      <div class="detail" id="colDetail" aria-live="polite"><p class="muted small">Select a column to see its unit, meaning, sentinel and source line.</p></div>
+    </div>
+    <div class="rv" style="--d:1">
+      <div class="panel" style="margin-bottom:16px">
+        <h3>Inputs gprop actually reads</h3>
+        <table><thead><tr><th>File</th><th>Shape</th></tr></thead><tbody id="inputsTable"></tbody></table>
+      </div>
+      <div class="panel">
+        <h3>Names that do <em style="color:var(--rose);font-style:normal">not</em> exist in the export</h3>
+        <dl class="kv" id="absentNames"></dl>
+      </div>
+    </div>
+  </div>
+  <div class="cols two" style="margin-top:24px">
+    <div class="panel rv"><div class="panel-top"><h3 style="margin:0">Field log · Drive_Test.py</h3><span class="st st-impl">implemented</span></div>
+      <p class="small muted">The logger polls an LTE router over SNMP once a second and pairs each sample with the latest NMEA fix, dropping fixes older than 5&nbsp;s. No code consumes this file yet.</p>
+      <div class="schema-grid" id="driveCols"></div>
+      <p class="note">The GPS is in WGS84 degrees, but the twin uses EPSG:3857. The values are RSRP per antenna port, while gprop predicts generic RSS. The shipped <span class="mono">bin/HeatmapDriveTest.csv</span> has an <span class="mono">X,Y,RSS</span> header over lon/lat values, so <span class="mono">--truth</span> would reject it as-is.</p>
+    </div>
+    <div class="panel hist rv" style="--d:1"><div class="panel-top"><h3 style="margin:0">Weather + KPI Parquet</h3><span class="st st-hist">historical</span></div>
+      <p class="small muted">The <span class="mono">preprocessing_Buffalo.py</span> and <span class="mono">preprocessing_Elmira.py</span> scripts inner-join hourly KPI and weather on <span class="mono">datetime</span> only. Coordinates are parsed but never used as a join key.</p>
+      <div class="schema-grid" id="weatherCols"></div>
+      <p class="small faint" style="margin-top:10px">Target: <span class="mono">mean_rsrp</span>, centered per sensor. Feature version 7 (recommended in the README) adds <span class="mono">sensor_distance</span>.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 03 PREPROC -->
+<section class="sec" id="preproc" aria-labelledby="h-pre">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">03</div><div><div class="eyebrow">Preprocessing deep dive</div><h2 id="h-pre">From a point cloud to <em>roof planes</em> and diamond trees.</h2><p class="lede">“preprop” here means the real <span class="mono">bin/fetch.py</span> → <span class="mono">preproc/</span> chain. Each step below links to the function that does it.</p></div></div>
+  <div class="cols wide">
+    <ol class="steps rv" id="preSteps"></ol>
+    <noscript><p class="small muted">preproc/preproc.c main: read_laz → read_footprints / assign_indices → cluster_trees (Euclidean clustering on the remaining points) → segment_planes (RANSAC plane fitting, merge, prune) → write out.laz, buildings.csv, trees.csv and optional error-matrix.tif.</p></noscript>
+    <div class="rv" style="--d:1">
+      <div class="panel" style="position:sticky;top:80px">
+        <div class="panel-top"><h3 style="margin:0">Point cloud → twin</h3><div class="seg" role="group" aria-label="Preprocessing stage" id="pcSeg"></div></div>
+        <figure class="fig"><svg id="pcSvg" viewBox="0 0 420 300" role="img" aria-label="Illustrative point cloud being classified"></svg>
+        <figcaption id="pcCap"></figcaption></figure>
+        <div class="water">synthetic example</div>
+        <h4>Constants (segmentation.c:10-38)</h4>
+        <div class="mono small muted">THRESH 0.15 · MIN_INITIAL_POINTS 40 · INITIAL_KNN 200 · MIN_NORMAL_Z 0.5 · MAX_PLANES 10 · MAX_DISTANCE 0.6 · MIN_CLUSTER_POINTS 50 · CONCAVE_HULL_RATIO 0.5</div>
+        <p class="small faint" style="margin-top:10px">Thresholds are in projected map units (likely Web Mercator), not guaranteed ground metres. RANSAC is seeded by <span class="mono">time(NULL)</span>, so outputs vary run to run.</p>
+      </div>
+    </div>
+  </div>
+  <h3 class="rv" style="margin-top:56px">Conceptual stage names → what the code really has</h3>
+  <p class="muted rv">These eight Python filenames are a useful way to think about the work, but none of them exists on either branch. Here is where each idea actually lives, and what is still missing.</p>
+  <div class="maplist" id="conceptMap"></div>
+</div>
+</section>
+
+<!-- 04 SIM -->
+<section class="sec" id="sim" aria-labelledby="h-sim">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">04</div><div><div class="eyebrow">Native simulation stages</div><h2 id="h-sim">How one cell gets its <em>number</em>.</h2><p class="lede"><span class="mono">gen_heatmap</span> masks the AOI on a 5&nbsp;m grid and runs an OpenMP loop. For every cell it tries every transmitter and keeps the strongest, then computes features for that transmitter only.</p></div></div>
+  <div class="cols two">
+    <ol class="steps rv" id="simSteps"></ol>
+    <noscript><p class="small muted">prop/prop.c gen_heatmap: load the twin; mask the AOI on a 5 m grid with receivers 2 m above ground; for every transmitter compute rss = P − diffraction_loss − (FSPL − antenna gain); keep the strongest (prop.c:266-279); compute features for that transmitter only; write heatmap.csv. bin/heatmap.py then uses columns 1-3 to make a KMZ.</p></noscript>
+    <div class="rv" style="--d:1">
+      <div class="panel">
+        <div class="panel-top"><h3 style="margin:0">Knife-edge playground</h3><span class="st st-impl">real formula</span></div>
+        <figure class="fig"><svg id="keSvg" viewBox="0 0 520 220" role="img" aria-label="Side view of a transmitter, an obstacle edge and a receiver"></svg></figure>
+        <div class="ctl"><label for="keH">Edge height above LOS <output id="keHo"></output></label><input id="keH" type="range" min="-15" max="25" step="0.5" value="6"></div>
+        <div class="ctl"><label for="keP">Edge position along path <output id="kePo"></output></label><input id="keP" type="range" min="5" max="95" step="1" value="40"></div>
+        <div class="seg" role="group" aria-label="Frequency" id="keF">
+          <button type="button" data-f="700e6" aria-pressed="false">700 MHz</button><button type="button" data-f="1.9e9" aria-pressed="false">1.9 GHz</button><button type="button" data-f="3.6e9" aria-pressed="true">3.6 GHz</button>
+        </div>
+        <p class="small mono faint" style="margin:14px 0 0">A · one evaluated hop (hop_loss, signed v)</p>
+        <div class="readout" style="margin-top:6px"><div><span>signed v</span><b id="keV">–</b></div><div><span>J(v) loss</span><b id="keJ">–</b></div><div><span>d1 / d2</span><b id="keD">–</b></div></div>
+        <p class="small mono faint" style="margin:14px 0 0">B · gprop vertical profile (this edge alone)</p>
+        <div class="readout" style="margin-top:6px"><div><span>edge admitted?</span><b id="keA">–</b></div><div><span>profile loss</span><b id="keL">–</b></div><div><span>exported v_vert</span><b id="keX">–</b></div></div>
+        <p class="small faint" style="margin-top:10px">Illustrative 400&nbsp;m path. Row A is the signed Fresnel parameter from <span class="mono">hop_loss</span> (diffraction.c:487-500): v can be negative, and J(v) is 0 only once v ≤ −0.78. Row B is what gprop actually does with this one obstacle: <span class="mono">append_intersections</span> (diffraction.c:115) admits only edges above the LOS, an empty profile gives 0&nbsp;dB, and the exported feature <span class="mono">v_vert</span> then carries the <span class="mono">CLEAR_LOS_V = −10</span> sentinel (diffraction.c:690). That −10 is a "no edge" marker, not a geometric v, and it is valid data, not missing data.</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Present in code, off in the run</h3>
+        <ul class="small muted" style="padding-left:18px;margin:0">
+          <li><b style="color:var(--paper)">Reflections:</b> <span class="mono">reflection.c</span> is compiled and linked, but <span class="mono">gen_reflection_heatmap</span> is commented out (prop.c:570). There are no reflection features.</li>
+          <li><b style="color:var(--paper)">Terrain diffraction:</b> <span class="mono">diffraction_loss_dsm</span> exists but is unused. Only building and tree planes diffract.</li>
+          <li><b style="color:var(--paper)">Path-loss models:</b> log-distance and alpha-beta exist, but <span class="mono">base_loss</span> is always called with FSPL.</li>
+          <li><b style="color:var(--paper)">Mercator scale:</b> distances are EPSG:3857 units, about 1.37× ground metres at 42.9°N, which adds roughly 2.7 dB of FSPL.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 05 JOIN -->
+<section class="sec" id="join" aria-labelledby="h-join">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">05</div><div><div class="eyebrow">Sensor → grid join · <span style="color:var(--rose)">proposed</span></div><h2 id="h-join">Snapping measurements onto the <em class="r">simulated grid</em>.</h2><p class="lede">No implemented sensor-to-grid join exists today. Bob's branch reads an already-projected <span class="mono">input_data.csv</span>, and local <span class="mono">--truth</span> expects headerless EPSG:3857 X,Y,RSS. Drag the slider to see the proposed steps.</p></div></div>
+  <div class="cols wide">
+    <div class="panel prop rv">
+      <figure class="fig"><svg id="joinSvg" viewBox="0 0 560 340" role="img" aria-label="Drive-test points snapping to 5 metre grid cells"></svg></figure>
+      <div class="ctl"><label for="joinT">Join step <output id="joinTo"></output></label><input id="joinT" type="range" min="0" max="100" value="0"></div>
+      <div class="ctl"><label for="joinTol">Distance tolerance <output id="joinTolo"></output></label><input id="joinTol" type="range" min="1" max="6" step="0.5" value="3"></div>
+      <div class="readout"><div><span>matched</span><b id="joinM">–</b></div><div><span>rejected · distance</span><b id="joinR">–</b></div><div><span>rejected · Tx mismatch</span><b id="joinX">–</b></div></div>
+      <div class="water r">proposed · illustrative</div>
+    </div>
+    <div class="rv" style="--d:1">
+      <ol class="steps" id="joinSteps"></ol>
+      <p class="note r">Matching transmitters needs a <span class="mono">best_tx</span> column. <span class="mono">prop</span> does not export one today, so this pseudocode assumes a proposed addition.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 06 RESIDUAL -->
+<section class="sec" id="residual" aria-labelledby="h-res">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">06</div><div><div class="eyebrow">Residual target</div><h2 id="h-res">The model should learn what the <em>physics</em> missed.</h2><p class="lede">The residual is the measurement minus the simulation at the same point. It is a difference in dB, not an absolute power. Bob's branch already computes it at measured points. The local branch only exports unsigned error.</p></div></div>
+  <div class="cols two">
+    <div class="panel rv">
+      <div class="panel-top"><h3 style="margin:0">Arithmetic, live</h3><span class="mono small faint">illustrative values</span></div>
+      <div class="ctl"><label for="rM">Measured RSRP <output id="rMo"></output></label><input id="rM" type="range" min="-125" max="-60" step="0.5" value="-92"></div>
+      <div class="ctl"><label for="rA">Reference alignment (RSRP → RSS definition) <output id="rAo"></output></label><input id="rA" type="range" min="-10" max="35" step="0.5" value="0"></div>
+      <div class="ctl"><label for="rS">Simulated gprop RSS <output id="rSo"></output></label><input id="rS" type="range" min="-125" max="-40" step="0.5" value="-71"></div>
+      <div class="big-eq" id="rEq" aria-live="polite"></div>
+      <p class="small faint" id="rWarn" style="margin-top:10px"></p>
+    </div>
+    <div class="panel rv" style="--d:1">
+      <div class="panel-top"><h3 style="margin:0">Same idea, two branches</h3>
+        <div class="seg" role="group" aria-label="Branch" id="resBranch"><button type="button" data-b="local" aria-pressed="true">Local d5b621c</button><button type="button" data-b="bob" aria-pressed="false">Bob aab09f8</button></div></div>
+      <div id="resBranchBody"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 07 CENTERING -->
+<section class="sec" id="centering" aria-labelledby="h-cen">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">07</div><div><div class="eyebrow">Mean centering</div><h2 id="h-cen">Centering removes <em class="a">offsets</em>, not noise.</h2><p class="lede">The historical weather target is measured <span class="mono">mean_rsrp</span> minus each sensor's own mean. The proposed gprop target is measured minus simulated. They look alike, but they answer different questions.</p></div></div>
+  <div class="panel rv">
+    <div class="panel-top">
+      <div class="seg" role="group" aria-label="Target definition" id="cDef"><button type="button" data-d="hist" aria-pressed="true">Historical: y − sensor mean</button><button type="button" data-d="prop" aria-pressed="false">Proposed: measured − gprop</button></div>
+      <div class="seg" role="group" aria-label="View" id="cView"><button type="button" data-v="raw" aria-pressed="true">Raw</button><button type="button" data-v="ctr" aria-pressed="false">Transformed</button></div>
+    </div>
+    <div class="cols wide">
+      <figure class="fig"><svg id="cSvg" viewBox="0 0 640 300" role="img" aria-label="Histogram of synthetic multi-sensor values"></svg><figcaption id="cCap"></figcaption></figure>
+      <div><table id="cTable" aria-label="Per-sensor statistics"></table><p class="note" id="cNote"></p></div>
+    </div>
+    <div class="water">synthetic values</div>
+  </div>
+</div>
+</section>
+
+<!-- 08 SPLITS -->
+<section class="sec" id="splits" aria-labelledby="h-spl">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">08</div><div><div class="eyebrow">Location-aware splits</div><h2 id="h-spl">Where the test set lives <em>matters</em>.</h2><p class="lede">A random holdout scatters test points among training neighbours, so spatially correlated signal leaks between them. Compare what each piece of work actually does.</p></div></div>
+  <div class="panel rv">
+    <div class="panel-top"><div class="seg" role="group" aria-label="Split strategy" id="spSeg">
+      <button type="button" data-m="random" aria-pressed="true">Demo · random 192/48</button>
+      <button type="button" data-m="block" aria-pressed="false">Proposed · spatial blocks</button>
+      <button type="button" data-m="time" aria-pressed="false">Historical · temporal</button>
+      <button type="button" data-m="site" aria-pressed="false">Historical · site transfer</button></div><span id="spBadge"></span></div>
+    <div class="cols wide">
+      <figure class="fig"><svg id="spSvg" viewBox="0 0 600 340" role="img" aria-label="Map of training and test points"></svg></figure>
+      <div><div class="readout" style="margin-top:0"><div><span>train</span><b id="spTr">–</b></div><div><span>test</span><b id="spTe">–</b></div><div><span>test next to train</span><b id="spLk">–</b></div></div><p class="small muted" id="spTxt" style="margin-top:14px"></p></div>
+    </div>
+    <div class="water">illustrative geometry</div>
+  </div>
+</div>
+</section>
+
+<!-- 09 MODELS -->
+<section class="sec" id="models" aria-labelledby="h-mod">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">09</div><div><div class="eyebrow">Six-model training · <span style="color:var(--violet)">synthetic demo</span></div><h2 id="h-mod">Six learners, one <em class="v">made-up</em> target.</h2><p class="lede"><span class="mono">gprop_ml_demo.py</span> draws 240 rows of six features from uniform ranges (seed 42), builds <span class="mono">rss</span> from an invented formula plus 0.5 dB noise, and splits once into 192 train / 48 test. Features and target are min-max scaled to [0.25, 0.75] on the training rows only.</p></div></div>
+  <div class="panel demo rv">
+    <div class="panel-top"><span class="st st-demo">explanatory animation · not live training</span><button class="btn sm" type="button" id="mPlay">▶ Replay training</button></div>
+    <div class="mgrid" id="mGrid"></div>
+    <p class="small faint" style="margin-top:14px">The demo reports MAE, RMSE, R², mean signed error (bias), P90 absolute error, fit seconds and prediction ms, plus a training-mean baseline. It does not compute Pearson. This page shows no demo scores because the audit did not run the demo.</p>
+    <div class="schema-grid" style="margin-top:10px" id="demoFeat"></div>
+  </div>
+</div>
+</section>
+
+<!-- 10 RESULTS -->
+<section class="sec" id="results" aria-labelledby="h-resu">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">10</div><div><div class="eyebrow">Metric comparison · <span style="color:var(--amber)">historical weather study</span></div><h2 id="h-resu">Buffalo-trained, <em class="a">Elmira-tested</em>.</h2><p class="lede">These are user-reported historical MAEs for weather-based RSRP prediction, in dB. They do not measure gprop residual correction.</p></div></div>
+  <div class="cols wide">
+    <div class="panel hist rv">
+      <div class="panel-top">
+        <div class="seg" role="group" aria-label="Site" id="rSite"><button type="button" data-s="both" aria-pressed="true">Both</button><button type="button" data-s="buffalo" aria-pressed="false">Buffalo</button><button type="button" data-s="elmira" aria-pressed="false">Elmira</button></div>
+        <div class="seg" role="group" aria-label="Metric" id="rMetric"><button type="button" data-k="mae" aria-pressed="true">MAE</button><button type="button" data-k="rmse" aria-pressed="false">RMSE</button><button type="button" data-k="r2" aria-pressed="false">R²</button><button type="button" data-k="pearson" aria-pressed="false">Pearson</button></div>
+      </div>
+      <figure class="fig"><svg id="chart" viewBox="0 0 640 330" role="img" aria-labelledby="chartT"><title id="chartT">Historical MAE by model and site</title></svg><figcaption>User-reported historical MAE (dB) for weather-based RSRP, not gprop residual correction. Any value marked N/A was not reported.</figcaption></figure>
+    </div>
+    <div class="rv" style="--d:1">
+      <div class="tscroll"><table id="rTable"><caption class="sr">Historical metrics table; select a cell for an explanation</caption></table></div>
+      <div class="panel" style="margin-top:12px" aria-live="polite" id="cellExp"><p class="small muted" style="margin:0">Focus or click any cell to see where its value comes from.</p></div>
+      <p class="note">Provenance: <span class="mono">elmira_evaluation.py</span> prints hard-coded Buffalo comparators (XGB 2.08, LGBM 2.16, LinearSVR 2.47, RF 2.50) that differ from the user-supplied series shown here. Neither was re-run for this page.</p>
+      <p class="small muted">NN Elmira vs Buffalo: (2.13 / 1.83 − 1) × 100 = <b style="color:var(--amber)">+16.4%</b>, or +0.30 dB. This page reports the gap and does not judge whether it is acceptable.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 11 TRANSFER -->
+<section class="sec" id="transfer" aria-labelledby="h-tr">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">11</div><div><div class="eyebrow">Calibrated site transfer</div><h2 id="h-tr">Transfer of <em class="a">centered variation</em>, with target-site calibration.</h2><p class="lede">Models fit in Buffalo never saw Elmira rows during training. But Elmira's per-sensor means come from Elmira labels, so this is not label-free absolute prediction at a new site.</p></div></div>
+  <div class="cols wide">
+    <div class="panel hist rv"><figure class="fig"><svg id="trSvg" viewBox="0 0 600 360" role="img" aria-label="Schematic map of western New York showing Buffalo and Elmira"></svg><figcaption>Schematic only. Markers are approximate city positions.</figcaption></figure></div>
+    <div class="panel rv" style="--d:1">
+      <div class="seg" role="tablist" aria-label="Transfer facts" id="trTabs">
+        <button type="button" role="tab" id="trt-moves" aria-controls="trBody" data-t="moves" aria-selected="true" tabindex="0">What transfers</button>
+        <button type="button" role="tab" id="trt-local" aria-controls="trBody" data-t="local" aria-selected="false" tabindex="-1">What is recalibrated</button>
+        <button type="button" role="tab" id="trt-when" aria-controls="trBody" data-t="when" aria-selected="false" tabindex="-1">Dates &amp; protocol</button>
+      </div>
+      <div id="trBody" role="tabpanel" aria-labelledby="trt-moves" tabindex="0" style="margin-top:16px" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 12 HEATMAP -->
+<section class="sec" id="heatmap" aria-labelledby="h-hm">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">12</div><div><div class="eyebrow">Corrected signal map · <span style="color:var(--rose)">proposed</span></div><h2 id="h-hm">Baseline + learned residual = <em class="r">corrected map</em>.</h2><p class="lede">Slide to blend a synthetic residual field into a synthetic gprop-like baseline. Move the probe with a pointer, or focus the map and use the arrow keys. All numbers are illustrative, and no improvement in accuracy is claimed.</p></div></div>
+  <div class="cols wide">
+    <div class="panel prop rv">
+      <canvas id="hm" width="640" height="400" tabindex="0" aria-label="Synthetic signal heatmap. Use arrow keys to move the probe." style="width:100%;height:auto;border-radius:10px;cursor:crosshair"></canvas>
+      <div class="ctl"><label for="hmT">Correction blend <output id="hmTo"></output></label><input id="hmT" type="range" min="0" max="100" value="0"></div>
+      <div id="hmLegend" class="mono small faint" style="display:flex;justify-content:space-between;align-items:center;gap:8px"></div>
+      <div class="water r">synthetic · proposed · unevaluated</div>
+    </div>
+    <div class="rv" style="--d:1">
+      <div class="readout" style="margin-top:0"><div><span>baseline rss</span><b id="hmB">–</b></div><div><span>residual</span><b id="hmR">–</b></div><div><span>shown value</span><b id="hmV">–</b></div></div>
+      <div class="big-eq" style="margin-top:12px" id="hmEq"></div>
+      <h4>Gaps before this is real</h4>
+      <ul class="small muted" style="padding-left:18px">
+        <li>Align observed KPIs with simulated RSS by position, serving cell, time, frequency and measurement definition (RSRP vs generic RSS).</li>
+        <li>Build features from real gprop CSV exports. Handle the <span class="mono">−10</span> sentinel and type-0 edges as categorical, and NaN error columns explicitly.</li>
+        <li>Validate with time-blocked and location/transmitter-grouped splits, fitting transforms on training data only.</li>
+        <li>Compare corrected vs uncorrected gprop against <span class="mono">comparison.csv</span>-style baselines before claiming any gain.</li>
+        <li>Make <span class="mono">heatmap.py</span> residual-aware. It currently labels column 3 as dBm on a fixed −120..−60 scale.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 13 CODE -->
+<section class="sec" id="code" aria-labelledby="h-code">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">13</div><div><div class="eyebrow">Interactive code</div><h2 id="h-code">Real lines, clearly marked <em>pseudocode</em>.</h2><p class="lede">Each tab is either verbatim source with a pinned GitHub range or labelled pseudocode for a proposed piece. Copy works on all of them.</p></div></div>
+  <div class="panel rv">
+    <div class="tabs" role="tablist" aria-label="Code samples" id="codeTabs"></div>
+    <noscript><p class="small muted">Code samples need JavaScript. Source refs: d5b621c:prop/prop.c:266-279 (best-server loop), d5b621c:prop/diffraction.c:486-500 (J(v)), aab09f8:prop.c:402-427 (Bob residual target), d5b621c:examples/gprop_ml_demo.py:77-105 (synthetic demo, working copy differs), weather 4120f5d:experiment.py:151-163 (zero_mean).</p></noscript>
+    <div class="codebox"><div class="codehead" id="codeHead"></div><div id="codePanel" role="tabpanel"></div><p class="small faint" id="codeNote" style="margin-top:10px"></p></div>
+  </div>
+</div>
+</section>
+
+<!-- 14 FILES -->
+<section class="sec" id="files" aria-labelledby="h-files">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">14</div><div><div class="eyebrow">Major files explorer</div><h2 id="h-files">Every file that <em>matters</em>, searchable.</h2><p class="lede">For each file: what it does, what goes in, what it transforms and what comes out, with key functions linked to pinned line ranges. Open a card for the details.</p></div></div>
+  <div class="xbar rv">
+    <label class="sr" for="xq">Search files, functions and descriptions</label>
+    <input class="search" id="xq" type="search" placeholder="Search files, functions, outputs… e.g. RANSAC, heatmap.csv, zero_mean" autocomplete="off">
+    <div class="filters" role="group" aria-label="Status filter" id="xStatus"></div>
+  </div>
+  <div class="filters rv" role="group" aria-label="Area filter" id="xArea" style="margin-bottom:16px"></div>
+  <div class="xgrid" id="xGrid"></div>
+  <p class="count" id="xCount" aria-live="polite"></p>
+</div>
+</section>
+
+<!-- 15 EVIDENCE -->
+<section class="sec" id="evidence" aria-labelledby="h-ev">
+<div class="wrap">
+  <div class="sec-head rv"><div class="num" aria-hidden="true">15</div><div><div class="eyebrow">Reproducibility &amp; evidence</div><h2 id="h-ev">Every claim, <em>pinned</em>.</h2></div></div>
+  <div class="cols three">
+    <div class="panel rv"><h3>Pinned revisions</h3><p class="small muted" style="margin:0 0 10px">WN4SS/gprop returned 404 to unauthenticated requests when this page was reviewed, so gprop links need repository access. The commits and paths exist locally. Use the copy buttons for <span class="mono">commit:path:lines</span> refs and open them with <span class="mono">git show &lt;commit&gt;:&lt;path&gt;</span>. Weather-repo links are public.</p><dl class="kv small">
+      <dt>local</dt><dd><a href="https://github.com/WN4SS/gprop/tree/d5b621c9e360b81e5beff37e9e8d314a17c0b42c" target="_blank" rel="noopener">gprop d5b621c</a>: fix/tree-plane-cluster-loading</dd>
+      <dt>bob</dt><dd><a href="https://github.com/WN4SS/gprop/tree/aab09f887bdce84ba5ef8b26347e687c7dffc2de" target="_blank" rel="noopener">gprop aab09f8</a>: bob-restructure</dd>
+      <dt>master</dt><dd><a href="https://github.com/WN4SS/gprop/tree/60cf87b3e308cd608cc4048c8dd957d316b84eac" target="_blank" rel="noopener">gprop 60cf87b</a></dd>
+      <dt>weather</dt><dd><a href="https://github.com/WN4SS/weather-based-network-prediction/tree/4120f5dcf3bfe46421b0b2cf15994c8e4cec7b87" target="_blank" rel="noopener">main 4120f5d</a> · <a href="https://github.com/WN4SS/weather-based-network-prediction/tree/bdf03112236042fc470dec7c13c567153ab39bce" target="_blank" rel="noopener">multi-model bdf0311</a></dd>
+      <dt>paper</dt><dd><a href="https://www.techrxiv.org/doi/full/10.36227/techrxiv.173198458.82259958/v2" target="_blank" rel="noopener">TechRxiv weather study</a> · DOI <span class="mono" style="user-select:all;overflow-wrap:anywhere">10.36227/techrxiv.173198458.82259958/v2</span> (the site may block automated link checks)</dd>
+    </dl></div>
+    <div class="panel rv" style="--d:1"><h3>How the facts were gathered</h3>
+      <p class="small muted">Three read-only source audits (simulator, preprocessing, ML) read code at the pinned commits with <span class="mono">git show</span>. Nothing was compiled, run or merged, and no research data or models were executed.</p>
+      <p class="small muted">The local working copy has uncommitted edits to <span class="mono">examples/gprop_ml_demo.py</span> plus an untracked <span class="mono">tests/test_ml_demo.py</span>. Demo snippets show the working copy, so the d5b621c link is the base revision and may differ.</p>
+      <p class="small muted">Bob-branch notes, such as the trees-overwrite-buildings loader and the <span class="mono">convert_tree</span> copy slip, come from reading the code. They have not been validated in production.</p></div>
+    <div class="panel rv" style="--d:2"><h3>Reproduce</h3>
+      <pre class="code" style="max-height:none;padding:12px 0"><code><span class="ln" data-n="$">make                      # bin/preproc, bin/prop, bin/gprop</span><span class="ln" data-n="$">make test                 # tests/run_tests.py (C + Python)</span><span class="ln" data-n="$">python3 bin/generate.py NAME [--error-matrix]</span><span class="ln" data-n="$">python3 bin/run.py DIR/ antenna.pat [--truth f]</span><span class="ln" data-n="$">python3 examples/gprop_ml_demo.py   # synthetic</span><span class="ln" data-n="$">python3 experiment.py --version 7   # weather repo</span></code></pre>
+      <p class="small faint" style="margin-top:10px">These are the documented entry points. None was executed to build this page.</p></div>
+  </div>
+</div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols two">
+      <div><div class="brand" style="font-size:28px">gprop <b>+</b> preprop</div><p class="small muted" style="margin-top:8px">A student-built visual explainer for the University at Buffalo Malandra Lab. It is not an official publication. Code facts are pinned to the revisions above. Historical numbers are user-reported, and synthetic figures are illustrative.</p></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:flex-start">
+        <button class="btn pri" type="button" data-download>Download this page (HTML)</button>
+        <a class="btn" href="https://github.com/WN4SS/gprop" target="_blank" rel="noopener">WN4SS/gprop ↗</a>
+        <a class="btn" href="#top">Back to top ↑</a>
+      </div>
+    </div>
+    <div class="legend" style="margin-top:28px"><span class="st st-impl">Implemented gprop</span><span class="st st-bob">Bob branch aab09f8</span><span class="st st-demo">Synthetic ML demo</span><span class="st st-hist">Historical weather study</span><span class="st st-prop">Proposed integration</span></div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="wrap small">Interactive figures need JavaScript. All explanatory text above remains readable.</p></noscript>
+
+<script>
+(function(){
+"use strict";
+// Capture pristine markup before any rendering, for the self-download button.
+var ORIGINAL = "<!doctype html>\n" + document.documentElement.outerHTML;
+document.body.classList.remove("no-js");
+var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var NS = "http://www.w3.org/2000/svg";
+var L = "https://github.com/WN4SS/gprop/blob/d5b621c9e360b81e5beff37e9e8d314a17c0b42c/";
+var B = "https://github.com/WN4SS/gprop/blob/aab09f887bdce84ba5ef8b26347e687c7dffc2de/";
+var W = "https://github.com/WN4SS/weather-based-network-prediction/blob/4120f5dcf3bfe46421b0b2cf15994c8e4cec7b87/";
+var WF = "https://github.com/WN4SS/weather-based-network-prediction/blob/bdf03112236042fc470dec7c13c567153ab39bce/";
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function h(tag,attrs){
+  var el=document.createElement(tag),i,k;
+  if(attrs){for(k in attrs){if(!attrs.hasOwnProperty(k)||attrs[k]==null)continue;
+    if(k==="text")el.textContent=attrs[k];else if(k==="cls")el.className=attrs[k];else if(k.slice(0,2)==="on")el.addEventListener(k.slice(2),attrs[k]);else el.setAttribute(k,attrs[k]);}}
+  for(i=2;i<arguments.length;i++)add(el,arguments[i]);
+  return el;
+}
+function add(el,c){if(c==null||c===false)return;if(Array.isArray(c)){c.forEach(function(x){add(el,x)});return}
+  el.appendChild(typeof c==="string"||typeof c==="number"?document.createTextNode(String(c)):c)}
+function s(tag,attrs){var el=document.createElementNS(NS,tag),k;for(k in attrs){if(attrs.hasOwnProperty(k)&&attrs[k]!=null){if(k==="text")el.textContent=attrs[k];else el.setAttribute(k,attrs[k])}}return el}
+function clear(el){while(el.firstChild)el.removeChild(el.firstChild)}
+function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function gauss(r){var u=Math.max(r(),1e-9),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function fmt(x,d){return (x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d==null?1:d)}
+function fmtS(x,d){return (x<0?"−":"")+Math.abs(x).toFixed(d==null?1:d)}
+function st(kind,label){var map={impl:"Implemented gprop",demo:"Synthetic demo",hist:"Historical study",prop:"Proposed",bob:"Bob aab09f8"};return h("span",{cls:"st st-"+kind,text:label||map[kind]})}
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("show")},1600)}
+function pressGroup(group,btn,attr){$$("button",group).forEach(function(b){b.setAttribute(attr||"aria-pressed",b===btn?"true":"false")})}
+function rampColor(t){ // 0..1 -> perceptual-ish ramp
+  var stops=[[11,30,74],[31,79,209],[63,224,232],[242,236,225],[255,181,71],[255,90,61]];
+  t=Math.max(0,Math.min(1,t))*(stops.length-1);var i=Math.min(stops.length-2,Math.floor(t)),f=t-i,a=stops[i],b=stops[i+1];
+  return "rgb("+Math.round(a[0]+(b[0]-a[0])*f)+","+Math.round(a[1]+(b[1]-a[1])*f)+","+Math.round(a[2]+(b[2]-a[2])*f)+")";
+}
+
+/* ---------- download ---------- */
+$$("[data-download]").forEach(function(b){b.addEventListener("click",function(){
+  try{var blob=new Blob([ORIGINAL],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="gprop-code-visual.html";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500);toast("Downloading gprop-code-visual.html");}
+  catch(e){toast("Download unavailable in this browser")}
+})});
+
+/* ---------- nav progress + active ---------- */
+var prog=$("#progress"),navA=$$("#navlinks a"),secs=navA.map(function(a){return document.getElementById(a.getAttribute("href").slice(1))});
+function onScroll(){var d=document.documentElement,m=d.scrollHeight-d.clientHeight;prog.style.transform="scaleX("+(m>0?d.scrollTop/m:0)+")";
+  var cur=-1,y=window.scrollY+window.innerHeight*.35;secs.forEach(function(sct,i){if(sct&&sct.offsetTop<=y)cur=i});
+  navA.forEach(function(a,i){if(i===cur){if(a.getAttribute("aria-current")!=="true"){a.setAttribute("aria-current","true");var nl=$("#navlinks");nl.scrollTo({left:a.getBoundingClientRect().left-nl.getBoundingClientRect().left+nl.scrollLeft-nl.clientWidth/2+a.clientWidth/2,behavior:RM?"auto":"smooth"})}}else a.removeAttribute("aria-current")})}
+window.addEventListener("scroll",onScroll,{passive:true});
+
+/* ---------- reveal ---------- */
+function initReveal(){var els=$$(".rv");if(RM||!("IntersectionObserver" in window)){els.forEach(function(e){e.classList.add("in")});return}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.05});
+  els.forEach(function(e){io.observe(e)})}
+
+/* ---------- HERO isometric landscape ---------- */
+(function hero(){
+  var svg=$("#heroSvg"),N=18,S=22.5,ox=400,oy=118;
+  function P(x,y,z){return [ox+(x-y)*S*0.866,oy+(x+y)*S*0.5-(z||0)*S]}
+  function pts(a){return a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")}
+  var defs=s("defs",{});
+  var gl=s("radialGradient",{id:"hg",cx:"50%",cy:"50%",r:"50%"});gl.appendChild(s("stop",{offset:"0","stop-color":"#3FE0E8","stop-opacity":".55"}));gl.appendChild(s("stop",{offset:"1","stop-color":"#3FE0E8","stop-opacity":"0"}));defs.appendChild(gl);
+  var fl=s("filter",{id:"glow",x:"-50%",y:"-50%",width:"200%",height:"200%"});fl.appendChild(s("feGaussianBlur",{stdDeviation:"3",result:"b"}));var fm=s("feMerge",{});fm.appendChild(s("feMergeNode",{in:"b"}));fm.appendChild(s("feMergeNode",{in:"SourceGraphic"}));fl.appendChild(fm);defs.appendChild(fl);
+  svg.appendChild(defs);
+  var tx=[5,5],bld=[[9,4,2,3,3.2],[11,9,3,2,2.2],[4,11,2,2,4.2],[13,13,2,3,1.6],[8,13,1,2,2.8],[14,6,2,2,2.4]],trees=[[7,8],[10,7],[3,7],[6,15],[12,11],[16,10],[15,16],[2,13]];
+  function blocked(x,y){var dx=x-tx[0],dy=y-tx[1],steps=30,k,px,py,j,b;for(k=1;k<steps;k++){px=tx[0]+dx*k/steps;py=tx[1]+dy*k/steps;for(j=0;j<bld.length;j++){b=bld[j];if(px>=b[0]&&px<=b[0]+b[2]&&py>=b[1]&&py<=b[1]+b[3])return b[4]}}return 0}
+  var ground=s("g",{});
+  for(var x=0;x<N;x++)for(var y=0;y<N;y++){
+    var d=Math.hypot(x+.5-tx[0],y+.5-tx[1])+.6,v=-38-22*Math.log10(d*5)-blocked(x+.5,y+.5)*5;
+    var t=(v+92)/52;
+    ground.appendChild(s("polygon",{points:pts([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)]),fill:rampColor(t*.85),"fill-opacity":(0.18+0.5*Math.max(0,t)).toFixed(2),stroke:"rgba(242,236,225,.10)","stroke-width":".6"}));
+  }
+  svg.appendChild(ground);
+  // road + drive-test points
+  var road=[];for(var i=0;i<=N;i++)road.push(P(i,7.5+Math.sin(i/3)*0.4,0));
+  svg.appendChild(s("polyline",{points:pts(road),fill:"none",stroke:"rgba(242,236,225,.25)","stroke-width":"6","stroke-linecap":"round"}));
+  var r=rng(7),dt=s("g",{});for(i=1;i<N;i+=1.3){var p=P(i,7.5+Math.sin(i/3)*0.4+(r()-.5)*.3,0.05);dt.appendChild(s("circle",{cx:p[0],cy:p[1],r:3,fill:"#FFB547",filter:"url(#glow)"}))}
+  // objects sorted by depth
+  var objs=[];bld.forEach(function(b){objs.push({k:"b",d:b[0]+b[2]+b[1]+b[3],b:b})});trees.forEach(function(t){objs.push({k:"t",d:t[0]+t[1]+1,t:t})});objs.push({k:"x",d:tx[0]+tx[1]+1});
+  objs.sort(function(a,b){return a.d-b.d});
+  var og=s("g",{});
+  objs.forEach(function(o,idx){
+    if(o.k==="b"){var b=o.b,x0=b[0],y0=b[1],x1=b[0]+b[2],y1=b[1]+b[3],z=b[4],g=s("g",{"class":"bld",style:"animation-delay:"+(idx*60)+"ms"});
+      g.appendChild(s("polygon",{points:pts([P(x0,y1,0),P(x1,y1,0),P(x1,y1,z),P(x0,y1,z)]),fill:"#0F1A36",stroke:"#3FE0E8","stroke-opacity":".55","stroke-width":".8"}));
+      g.appendChild(s("polygon",{points:pts([P(x1,y0,0),P(x1,y1,0),P(x1,y1,z),P(x1,y0,z)]),fill:"#0B1328",stroke:"#3FE0E8","stroke-opacity":".55","stroke-width":".8"}));
+      // sloped roof plane: a*x+b*y+c*z=d -> tilt
+      g.appendChild(s("polygon",{points:pts([P(x0,y0,z+.5),P(x1,y0,z+.5),P(x1,y1,z),P(x0,y1,z)]),fill:"rgba(63,224,232,.16)",stroke:"#3FE0E8","stroke-width":"1"}));
+      og.appendChild(g)}
+    else if(o.k==="t"){var t=o.t,c=[t[0]+.5,t[1]+.5],rr=.55,top=P(c[0],c[1],2.2),bot=P(c[0],c[1],.6),ring=[P(c[0]-rr,c[1],1.3),P(c[0],c[1]-rr,1.3),P(c[0]+rr,c[1],1.3),P(c[0],c[1]+rr,1.3)];
+      var g2=s("g",{"class":"bld",style:"animation-delay:"+(idx*60)+"ms"});
+      g2.appendChild(s("line",{x1:bot[0],y1:bot[1],x2:P(c[0],c[1],0)[0],y2:P(c[0],c[1],0)[1],stroke:"#7BD88F","stroke-opacity":".5"}));
+      g2.appendChild(s("polygon",{points:pts([bot,ring[0],top,ring[2]]),fill:"rgba(123,216,143,.18)",stroke:"#7BD88F","stroke-width":".9"}));
+      g2.appendChild(s("polygon",{points:pts([bot,ring[3],top,ring[1]]),fill:"rgba(123,216,143,.1)",stroke:"#7BD88F","stroke-width":".7","stroke-opacity":".7"}));
+      og.appendChild(g2)}
+    else{var base=P(tx[0],tx[1],0),tip=P(tx[0],tx[1],5.4),g3=s("g",{});
+      g3.appendChild(s("ellipse",{cx:base[0],cy:base[1],rx:290,ry:168,fill:"url(#hg)",opacity:".35"}));
+      for(var k=0;k<3;k++){g3.appendChild(s("ellipse",{"class":RM?"":"ring",cx:base[0],cy:base[1],rx:330,ry:190,fill:"none",stroke:"#3D7BFF","stroke-width":"1.4",opacity:RM?(.5-k*.15):1,style:"animation-delay:"+(k*1.6)+"s",transform:RM?"":null}))}
+      g3.appendChild(s("line",{x1:base[0]-8,y1:base[1],x2:tip[0],y2:tip[1],stroke:"#F2ECE1","stroke-width":"1.4"}));
+      g3.appendChild(s("line",{x1:base[0]+8,y1:base[1],x2:tip[0],y2:tip[1],stroke:"#F2ECE1","stroke-width":"1.4"}));
+      for(k=1;k<4;k++){var a=P(tx[0],tx[1],5.4*k/4);g3.appendChild(s("line",{x1:a[0]-8*(1-k/4),y1:a[1],x2:a[0]+8*(1-k/4),y2:a[1],stroke:"#F2ECE1","stroke-width":".8"}))}
+      g3.appendChild(s("circle",{cx:tip[0],cy:tip[1],r:5,fill:"#FFB547",filter:"url(#glow)"}));
+      // rays to receivers, one bending over a roof edge
+      var rx1=P(15,15,.1),edge=P(11,9,2.2+.5),rx2=P(16,3,.1);
+      g3.appendChild(s("polyline",{"class":"ray",points:pts([tip,edge,rx1]),fill:"none",stroke:"#3FE0E8","stroke-width":"1.5"}));
+      g3.appendChild(s("line",{"class":"ray",x1:tip[0],y1:tip[1],x2:rx2[0],y2:rx2[1],stroke:"#6E9BFF","stroke-width":"1.2"}));
+      g3.appendChild(s("circle",{cx:edge[0],cy:edge[1],r:4,fill:"none",stroke:"#FFB547","stroke-width":"1.5"}));
+      [rx1,rx2].forEach(function(q){g3.appendChild(s("rect",{x:q[0]-4,y:q[1]-4,width:8,height:8,fill:"#F2ECE1",transform:"rotate(45 "+q[0]+" "+q[1]+")"}))});
+      og.appendChild(g3)}
+  });
+  svg.appendChild(og);svg.appendChild(dt);
+  var lab=[[P(11,9,3.6),"knife edge"],[P(16,3,.2),"receiver · 2 m AGL"],[P(1,7.6,0),"drive test"]];
+  lab.forEach(function(l){svg.appendChild(s("text",{x:l[0][0]+10,y:l[0][1]-8,fill:"rgba(242,236,225,.75)","font-size":"13",text:l[1]}))});
+})();
+
+/* ---------- pipeline nav ---------- */
+$$(".node").forEach(function(n){n.addEventListener("click",function(){var id=n.getAttribute("data-go"),q=n.getAttribute("data-q"),t=document.getElementById(id);
+  if(q){var inp=$("#xq");inp.value=q;inp.dispatchEvent(new Event("input"))}
+  if(t){t.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"});setTimeout(function(){var hh=t.querySelector("h2");if(hh){hh.setAttribute("tabindex","-1");hh.focus({preventScroll:true})}},RM?0:500)}})});
+
+/* ---------- SCHEMA ---------- */
+var COLS=[
+ ["x","double","EPSG:3857 m","Grid-cell easting: xmin + col·5.","prop.c:329,332","k"],
+ ["y","double","EPSG:3857 m","Grid-cell northing: ymin + row·5.","prop.c:330,333","k"],
+ ["rss","double","dBm","PREDICTED best-server RSS: max over Tx of P − diffraction_loss − (FSPL − antenna gain). A simulator output, not a measurement. −inf if every Tx failed.","prop.c:266-279","t"],
+ ["building_distance","double","m (3D, along LOS)","Length of the Tx→Rx line inside building footprints and below the roof plane.","input_parameters.c:346-427","f"],
+ ["foliage_distance","double","m (3D)","LOS length below tree canopy facets, minus overlap already counted as building.","input_parameters.c:411-415","f"],
+ ["free_space_distance","double","m (3D)","total 3D distance − building − foliage (clamped ≥ 0).","input_parameters.c:416-418","f"],
+ ["vertical_angular_separation","double","degrees 0..90","|elevation angle| between Tx and Rx; not relative to downtilt (stored in Result.downtilt).","input_parameters.c:25-34","f"],
+ ["average_dt_error","double","m","Mean error-matrix cell along the 2D Tx→Rx line. NaN without error-matrix.tif.","error_matrix.c:115-219","d"],
+ ["maximum_dt_error","double","m","Max error-matrix cell along the line. NaN without error-matrix.tif.","error_matrix.c:115-219","d"],
+ ["v_vert","double","Fresnel v","Bullington equivalent-edge v on the raw vertical profile. −10.0 sentinel (CLEAR_LOS_V) when no edge protrudes; valid, not missing.","diffraction.c:687-768","f"],
+ ["v_horiz","double","Fresnel v","min(v_left, v_right). −10 whenever either lateral side is clear.","diffraction.c:867-870","f"],
+ ["first_dist_vert","double","m from Tx","Edge nearest the Tx in the hull-pruned vertical profile; 0 if none.","diffraction.c:816","f"],
+ ["first_height_vert","double","m above LOS","Height of that edge above the LOS line.","diffraction.c:817","f"],
+ ["first_type_vert","int","enum","0 none · 1 building · 2 foliage (categorical).","diffraction.h:12-13","f"],
+ ["last_dist_vert","double","m from Rx","Distance from the receiver to the edge nearest it.","diffraction.c:820","f"],
+ ["last_height_vert","double","m above LOS","Height of edge nearest Rx.","diffraction.c:821","f"],
+ ["last_type_vert","int","enum","0/1/2 edge type.","diffraction.c:822","f"],
+ ["dominant_dist_vert","double","ratio 0..1","Position of the edge with the highest isolated v, as a fraction of path.","diffraction.c:824","f"],
+ ["dominant_height_vert","double","m above LOS","Height of dominant edge.","diffraction.c:825","f"],
+ ["dominant_type_vert","int","enum","0/1/2 edge type of dominant edge.","diffraction.c:826","f"],
+ ["first_dist_horiz","double","m (2D along LOS)","Lateral profile (side with smaller v). Lateral distances are 2D while path_len is 3D.","diffraction.c:143-194","f"],
+ ["first_height_horiz","double","m lateral offset","Perpendicular offset of the footprint vertex from LOS.","diffraction.c:186,193","f"],
+ ["first_type_horiz","int","enum","0/1/2.","diffraction.c","f"],
+ ["last_dist_horiz","double","m from Rx","Lateral analogue of last_dist_vert.","diffraction.c","f"],
+ ["last_height_horiz","double","m lateral","Lateral offset.","diffraction.c","f"],
+ ["last_type_horiz","int","enum","0/1/2.","diffraction.c","f"],
+ ["dominant_dist_horiz","double","ratio 0..1","Lateral dominant edge position.","diffraction.c","f"],
+ ["dominant_height_horiz","double","m lateral","Lateral dominant offset.","diffraction.c","f"],
+ ["dominant_type_horiz","int","enum","0/1/2.","diffraction.c","f"],
+ ["building_edges_vert","int","count","Building knife edges after convex-hull pruning.","diffraction.c:812","f"],
+ ["foliage_edges_vert","int","count","Foliage knife edges after pruning.","diffraction.c:813","f"],
+ ["building_edges_horiz","int","count","For the selected lateral side.","diffraction.c","f"],
+ ["foliage_edges_horiz","int","count","For the selected lateral side.","diffraction.c","f"]
+];
+var DEMO6=["building_distance","foliage_distance","free_space_distance","vertical_angular_separation","v_vert","v_horiz"];
+var ROLES={k:["Position key","rgba(242,236,225,.75)"],t:["Simulated RSS / target","#FFB547"],d:["Twin-quality diagnostic","#A48BFF"],f:["Path descriptor","#3FE0E8"]};
+var M="https://github.com/WN4SS/gprop/blob/60cf87b3e308cd608cc4048c8dd957d316b84eac/";
+var BOB31=COLS.filter(function(c){return c[0]!=="average_dt_error"&&c[0]!=="maximum_dt_error"}).map(function(c){
+  if(c[0]==="rss")return ["rss_residual","double","dB","Measured RSS from input_data.csv minus the strongest simulated RSS at that point. A correction RESIDUAL, not absolute power. Positive means the simulator was too pessimistic.","prop.c:427","t"];
+  if(c[0]==="x"||c[0]==="y")return [c[0],"double","as supplied (EPSG:3857 m expected)","Measured drive-test "+(c[0]==="x"?"X":"Y")+" read from input_data.csv by read_comparison_dataset, copied through unchanged. Not a grid cell.","prop.c:379","k"];
+  return [c[0],c[1],c[2],c[3]+" (Same computation as local, evaluated at the measured point.)","prop.c:389-522",c[5]]});
+var MASTER9=COLS.slice(0,9).map(function(c){return [c[0],c[1],c[2],"Header name only. On master, prop.c:334-345 passes two format strings to one fprintf, so data rows do not reliably match this header. Intended meaning: "+c[3],"prop/prop.c:224-227",c[5]]});
+var branch="local",roleF="all",selCol=null;
+function roleName(k){if(branch==="bob"){if(k==="t")return "Residual target (dB)";if(k==="k")return "Measured position key"}return ROLES[k][0]}
+var BRN={
+ local:"Header row · 33 columns · one row per 5 m AOI cell · column 3 = simulated rss in dBm. Written by gen_heatmap (prop.c:222-227, 327-366).",
+ bob:"NO header · 31 columns (no twin-error stats) · rows are measured drive-test points from input_data.csv, not a grid · column 3 = measured − simulated residual in dB. Written by gen_model_input_data (aab09f8 prop.c:389-522). Training-target generation only; no model is trained or applied.",
+ master:"Header names only (9: x,y,rss, four path descriptors, two twin-error columns; master @ 60cf87b prop.c:224-227), but prop.c:334-345 passes two format strings to one fprintf (merge artefact), so data rows are not trustworthy on master."
+};
+function curCols(){return branch==="bob"?BOB31:branch==="master"?MASTER9:COLS}
+function renderSchema(){
+  var cols=curCols(),grid=$("#schemaGrid");clear(grid);$("#branchNote").textContent=BRN[branch];
+  var counts={k:0,t:0,d:0,f:0};cols.forEach(function(c){counts[c[5]]++});
+  var rb=$("#rolebar");clear(rb);Object.keys(ROLES).forEach(function(k){if(counts[k])rb.appendChild(h("span",{style:"flex:"+counts[k]+";background:"+ROLES[k][1]}))});
+  var lg=$("#roleLegend");clear(lg);Object.keys(ROLES).forEach(function(k){if(counts[k])lg.appendChild(h("span",null,h("i",{style:"background:"+ROLES[k][1]}),roleName(k)+" · "+counts[k]))});
+  var nDemo=cols.filter(function(c){return DEMO6.indexOf(c[0])>=0}).length;
+  lg.appendChild(h("span",null,h("i",{style:"background:transparent;box-shadow:inset 0 -2px 0 #A48BFF"}),(branch==="master"?"demo feature names in header · ":"names match the synthetic demo's features · ")+nDemo+" of 6"));
+  var rf=$("#roleFilter");clear(rf);[["all","All "+cols.length]].concat(Object.keys(ROLES).map(function(k){return [k,roleName(k)]})).concat([["demo","Demo names"]]).forEach(function(o){
+    var b=h("button",{type:"button","aria-pressed":roleF===o[0]?"true":"false",text:o[1],onclick:function(){roleF=o[0];renderSchema()}});rf.appendChild(b)});
+  cols.forEach(function(c,i){
+    var dim=roleF!=="all"&&(roleF==="demo"?DEMO6.indexOf(c[0])<0:c[5]!==roleF);
+    var b=h("button",{type:"button",cls:"col "+(c[5]==="k"?"k":c[5]==="t"?"t":c[5]==="d"?"dg":"")+(DEMO6.indexOf(c[0])>=0?" f6":"")+(dim?" dim":""),"aria-pressed":selCol===c[0]?"true":"false",
+      onclick:function(){selCol=c[0];renderSchema();showCol(c,i)}},h("i",{text:String(i+1)}),c[0]);
+    grid.appendChild(b)});
+  if(selCol){var idx=-1;cols.forEach(function(c,i){if(c[0]===selCol)idx=i});if(idx>=0)showCol(cols[idx],idx);else{selCol=null;clear($("#colDetail"));$("#colDetail").appendChild(h("p",{cls:"muted small",text:"That column does not exist on this branch."}))}}
+}
+function showCol(c,i){var d=$("#colDetail");clear(d);
+  var file=c[4].split(":")[0],lines=(c[4].split(":")[1]||"").split(",")[0],url=null;
+  var rev=branch==="bob"?"aab09f8":branch==="master"?"60cf87b":"d5b621c";
+  if(branch==="bob"){url=B+"prop.c"+(lines?"#L"+lines.replace("-","-L"):"")}
+  else if(branch==="master"){url=M+"prop/prop.c#L224-L227"}
+  else if(/\.(c|h)$/.test(file)){url=L+"prop/"+file+(lines?"#L"+lines.replace("-","-L"):"")}
+  d.appendChild(h("div",{cls:"panel-top"},h("h3",{style:"margin:0;font-family:var(--mono)",text:c[0]}),h("span",{cls:"mono small faint",text:"column "+(i+1)+" (1-based) · "+c[1]})));
+  var kv=h("dl",{cls:"kv"},h("dt",{text:"role"}),h("dd",{text:(branch==="bob"&&c[5]==="t"?"Residual target (dB)":branch==="bob"&&c[5]==="k"?"Measured position key":ROLES[c[5]][0])+(DEMO6.indexOf(c[0])>=0?" · name matches one of the demo's six synthetic features (the demo does not read this file)":"")}),h("dt",{text:"unit"}),h("dd",{text:c[2]}),h("dt",{text:"meaning"}),h("dd",{text:c[3]}),
+    h("dt",{text:"source"}),h("dd",null,url?h("a",{href:url,target:"_blank",rel:"noopener",text:rev+":"+(branch==="local"&&/\.(c|h)$/.test(file)?"prop/":"")+c[4]+" ↗"}):rev+":"+c[4]));
+  d.appendChild(kv);
+}
+$$("[data-branch]").forEach(function(b){b.addEventListener("click",function(){branch=b.getAttribute("data-branch");pressGroup(b.parentNode,b);renderSchema()})});
+renderSchema();
+var INPUTS=[["topology.csv","headerless lon,lat,height_m,azimuth,downtilt,freq_MHz,power_dBm,gain_dBi","prop/prop.c#L61-L91"],["antenna.pat","541 lines: 360 horizontal + 181 vertical dB","prop/prop.c#L97-L120"],["aoi.wkt","single lon/lat POLYGON, projected to 3857","prop/twin.c#L35-L107"],["buildings.csv","\"WKT\",a,b,c,d per roof plane (EPSG:3857)","prop/twin.c#L120-L177"],["trees.csv","same schema; one row per canopy facet","preproc/preproc.c#L254-L300"],["ground.tif","GDAL DSM, nearest-pixel lookup","prop/twin.c#L373-L419"],["error-matrix.tif","optional; absent → NaN error columns","prop/error_matrix.c#L57-L106"],["--truth file","optional headerless EPSG:3857 X,Y,RSS → comparison.csv |error|","prop/prop.c#L475-L507"]];
+INPUTS.forEach(function(r){$("#inputsTable").appendChild(h("tr",null,h("td",null,h("a",{href:L+r[2],target:"_blank",rel:"noopener",cls:"mono",text:r[0]})),h("td",{cls:"small muted",text:r[1]})))});
+[["dist_to_tx","Absent. Sum the three material distances to get the 3D distance."],["path_loss","Absent. Loss stays internal and Tx power is not in the CSV."],["is_los","Absent. Infer it from v_vert == −10 or from zero vertical edge counts."],["reflection_count","Absent. Reflection code is disabled and never exported."],["best_tx","Absent. The winning transmitter's id is not written."]].forEach(function(r){$("#absentNames").appendChild(h("dt",{text:r[0],style:"text-decoration:line-through;text-decoration-color:var(--rose)"}));$("#absentNames").appendChild(h("dd",{cls:"small muted",text:r[1]}))});
+"network_state rsrp0 rsrp1 rsrp2 rsrp3 rsrq0..3 sinr0..3 pci enb_id dl_earfcn snmp_timestamp gps_timestamp_utc latitude longitude gps_source".split(" ").forEach(function(c){$("#driveCols").appendChild(h("span",{cls:"chip",text:c}))});
+"datetime serial mean_rsrp temperature relative_humidity absolute_humidity wind_speed surface_pressure is_it_snowing snowfall is_it_raining rainfall total_precipitation month day hour sensor_distance".split(" ").forEach(function(c){$("#weatherCols").appendChild(h("span",{cls:"chip",text:c,style:c==="mean_rsrp"?"color:var(--amber);border-color:var(--amber)":null}))});
+
+/* ---------- PREPROC steps + point cloud ---------- */
+var PRE=[
+ ["AOI capture","gui/gui.c:43-46 generate_twin → save_aoi","gui/gui.c#L43-L46","User polygon","aoi.wkt (EPSG:4326)"],
+ ["Footprints","bin/fetch.py:38-111","bin/fetch.py#L38-L111","AOI → osmnx OSM + Microsoft tiles; MS footprints that intersect OSM are dropped","buildings.wkt (EPSG:3857 polygons)"],
+ ["LiDAR + ground","bin/fetch.py:113-188","bin/fetch.py#L113-L188","USGS 3DEP via EPT clipped to AOI; class 2 → 1 m mean raster, gaps filled","lpc.laz, ground.tif"],
+ ["Point filtering","bin/fetch.py:190-213","bin/fetch.py#L190-L213","filters.hag_nn; drop class 2/7/18; keep HAG ≥ 2","above-ground lpc.laz"],
+ ["Footprint assignment","preproc/preproc.c:80-120 assign_indices","preproc/preproc.c#L80-L120","GEOSPreparedContains per point; first containing building wins. The only spatial join in the code.","per-building indices + remaining points"],
+ ["Tree clustering","preproc/segmentation.c:433-519","preproc/segmentation.c#L433-L519","2-D BFS connected components, radius 0.6, ≥ 50 points, convex footprint. Not a vegetation classifier.","TreeClusters (centroid, min_z, max_z)"],
+ ["Roof planes","preproc/segmentation.c:180-400","preproc/segmentation.c#L180-L400","RANSAC seed in 200-NN → PCA refine → region grow → merge coincident → 6-of-10 NN prune → concave hull","planes a,b,c,d + clipped footprints"],
+ ["Diamond canopies","common/canopy.c:32-75 + preproc.c:254-300","preproc/preproc.c#L254-L300","Bipyramid crown; each upper face exported as a triangle with its plane","trees.csv in building plane schema"],
+ ["Export + error","preproc.c:224-252 · error-matrix.c:106-197","preproc/error-matrix.c#L106-L197","Write CSVs; optional mean |Δz| per ground-raster cell","buildings.csv, trees.csv, out.laz, error-matrix.tif"]
+];
+PRE.forEach(function(p){$("#preSteps").appendChild(h("li",null,h("div",null,h("h3",{text:p[0],style:"margin:0 0 2px"}),h("a",{cls:"where",href:L+p[2],target:"_blank",rel:"noopener",text:p[1]+" ↗"}),h("p",{text:p[3]}),h("div",{cls:"io"},h("b",{text:"→ "}),p[4]))))});
+(function pointCloud(){
+  var svg=$("#pcSvg"),r=rng(11),P=[],i;
+  var bA={x:60,y:70,w:120,h:90,z:[1,0.3]},bB={x:230,y:150,w:110,h:80,z:[0,1]};
+  for(i=0;i<260;i++){var inA=i<110,inB=i>=110&&i<200,px,py,cls;
+    if(inA){px=bA.x+r()*bA.w;py=bA.y+r()*bA.h;cls=px<bA.x+bA.w/2?"b1":"b2"}else if(inB){px=bB.x+r()*bB.w;py=bB.y+r()*bB.h;cls="b3"}
+    else{var c=[[330,60],[90,220],[200,60],[380,250]][i%4];px=c[0]+gauss(r)*12;py=c[1]+gauss(r)*12;cls="t"+(i%4)}
+    P.push({x:px,y:py,c:cls})}
+  // noise
+  for(i=0;i<30;i++)P.push({x:20+r()*380,y:20+r()*260,c:"n"});
+  var g=s("g",{}),dots=P.map(function(p){var c=s("circle",{cx:p.x.toFixed(1),cy:p.y.toFixed(1),r:2.2,fill:"#948D82"});g.appendChild(c);return c});
+  var fp=s("g",{fill:"none",stroke:"rgba(242,236,225,.5)","stroke-dasharray":"4 3"});
+  fp.appendChild(s("rect",{x:bA.x,y:bA.y,width:bA.w,height:bA.h}));fp.appendChild(s("rect",{x:bB.x,y:bB.y,width:bB.w,height:bB.h}));
+  svg.appendChild(fp);svg.appendChild(g);
+  var hulls=s("g",{});svg.appendChild(hulls);
+  var STAGES=[["Raw","Above-ground points from fetch.py, including stray noise. LAS classes 2/7/18 are already removed."],["Assign","assign_indices: points inside a footprint (dashed) belong to that building. The rest become candidates for tree clustering."],["Cluster","euclidean_cluster: 2-D connected components (radius 0.6). Components under 50 points, like the scattered noise, are discarded."],["Planes","get_plane + region growing: each roof splits into plane clusters. Trees become diamond canopies that share the a,b,c,d schema."]];
+  var col={b1:"#3FE0E8",b2:"#3D7BFF",b3:"#6E9BFF",t0:"#7BD88F",t1:"#7BD88F",t2:"#7BD88F",t3:"#7BD88F",n:"#948D82"};
+  function draw(k){P.forEach(function(p,i){var f="#948D82",o=1;
+      if(k>=1){f=p.c[0]==="b"?"#F2ECE1":"#948D82"}
+      if(k>=2){if(p.c[0]==="t")f="#7BD88F";if(p.c==="n")o=.15}
+      if(k>=3&&p.c[0]==="b")f=col[p.c];
+      dots[i].setAttribute("fill",f);dots[i].setAttribute("opacity",o)});
+    clear(hulls);
+    if(k>=3){[[330,60],[90,220],[200,60],[380,250]].forEach(function(c){hulls.appendChild(s("polygon",{points:[[c[0],c[1]-30],[c[0]+26,c[1]],[c[0],c[1]+30],[c[0]-26,c[1]]].map(function(q){return q.join(",")}).join(" "),fill:"rgba(123,216,143,.08)",stroke:"#7BD88F","stroke-width":"1"}))});
+      hulls.appendChild(s("line",{x1:bA.x+bA.w/2,y1:bA.y,x2:bA.x+bA.w/2,y2:bA.y+bA.h,stroke:"#F2ECE1","stroke-width":"1.5"}))}
+    $("#pcCap").textContent=STAGES[k][1];}
+  var seg=$("#pcSeg");STAGES.forEach(function(st0,k){seg.appendChild(h("button",{type:"button","aria-pressed":k===0?"true":"false",text:st0[0],onclick:function(e){pressGroup(seg,e.currentTarget);draw(k)}}))});
+  draw(0);
+})();
+var CONCEPT=[
+ ["load_raw_data.py","bin/fetch.py (LiDAR, footprints) · lazio.cc read_laz · Drive_Test.py (field log) · preprocessing_Buffalo/Elmira.py (weather)","partial","bin/fetch.py"],
+ ["spatial_join.py","Only point-in-footprint assign_indices (preproc.c:80-120). Sensor→grid join is missing.","gap","preproc/preproc.c"],
+ ["feature_engineering.py","prop.c computes 30 descriptors per cell in C (diffraction_parameters, path_material_distances…). No Python feature module.","partial","prop/prop.c"],
+ ["mean_centering.py","Weather repo zero_mean() in experiment.py (historical). Nothing in gprop.","hist","experiment.py"],
+ ["train_test_split.py","sklearn train_test_split in gprop_ml_demo.py:77 (random 192/48). No spatial or temporal split in gprop.","demo","gprop_ml_demo.py"],
+ ["train_models.py","examples/gprop_ml_demo.py (synthetic) · weather experiment.py/trainer.py + elmira_evaluation.py (historical)","demo","gprop_ml_demo.py"],
+ ["evaluate.py","regression_metrics() in the demo · prop --truth → comparison.csv |error| · weather MAE logging","partial","comparison.csv"],
+ ["predict_heatmap.py","bin/heatmap.py renders simulated RSS only. Applying a learned residual to the grid is missing.","gap","heatmap.py"]
+];
+CONCEPT.forEach(function(c,i){var badge=c[2]==="gap"?st("prop","Gap · proposed"):c[2]==="hist"?st("hist","Historical only"):c[2]==="demo"?st("demo","Demo only"):st("impl","Partly real");
+  $("#conceptMap").appendChild(h("div",{cls:"maprow rv",style:"--d:"+(i%4)},h("div",{cls:"from",text:c[0]}),h("div",{cls:"arrow","aria-hidden":"true",text:"→"}),h("div",{cls:"to",text:c[1]}),h("div",null,badge)))});
+
+/* ---------- SIM steps + knife edge ---------- */
+var SIMS=[
+ ["Load the twin","main + init_twin: project topology/AOI to EPSG:3857, load planes into separate buildings[]/trees[] arrays, ground.tif, 10 m tile index. Tx z += surface elevation.","prop/prop.c#L510-L580"],
+ ["Mask the 5 m grid","gen_heatmap keeps only cells inside the AOI polygon. Rx z = ground + 2 m.","prop/prop.c#L204-L260"],
+ ["Every Tx: profiles","line_indices walks tiles (Amanatides-Woo). Vertical and left/right lateral edge profiles are built and hull-pruned.","prop/diffraction.c#L445-L476"],
+ ["Every Tx: loss","diffraction_loss = min(vertical, left, right) J(v) cascades. rss = P − L_diff − (FSPL − G_ant).","prop/diffraction.c#L578-L616"],
+ ["Keep the strongest","argmax over transmitters. Ties go to the lowest index. The Tx id is not exported.","prop/prop.c#L266-L279"],
+ ["Describe that link","diffraction_parameters, vertical_angular_separation, path_error_statistics, path_material_distances for the best Tx only.","prop/prop.c#L280-L324"],
+ ["Write + render","heatmap.csv (33 columns), optional comparison.csv. heatmap.py uses columns 0-2 to make a KMZ.","prop/prop.c#L327-L366"]
+];
+SIMS.forEach(function(p){$("#simSteps").appendChild(h("li",null,h("div",null,h("h3",{text:p[0],style:"margin:0 0 2px"}),h("p",{text:p[1]}),h("a",{cls:"where",href:L+p[2],target:"_blank",rel:"noopener",text:p[2].replace("#L"," L").replace("-L","-")+" ↗"}))))});
+(function knife(){
+  var svg=$("#keSvg"),H=$("#keH"),Pp=$("#keP"),f=3.6e9,D=400;
+  function J(v){return v<=-0.78?0:6.9+20*Math.log10(Math.sqrt((v-0.1)*(v-0.1)+1)+v-0.1)}
+  function draw(){var hh=+H.value,p=+Pp.value/100,d1=D*p,d2=D-d1,lam=3e8/f;
+    var v=hh*Math.sqrt(2/lam*(1/d1+1/d2)),j=J(v),adm=hh>0;
+    $("#keHo").textContent=fmt(hh)+" m";$("#kePo").textContent=Math.round(p*100)+"%";
+    $("#keV").textContent=(v<0?"−":"")+Math.abs(v).toFixed(2);$("#keJ").textContent=j.toFixed(1)+" dB";$("#keD").textContent=Math.round(d1)+" / "+Math.round(d2)+" m";
+    $("#keA").textContent=adm?"yes (h > 0)":"no (h ≤ 0)";$("#keL").textContent=(adm?j:0).toFixed(1)+" dB";$("#keX").textContent=adm?"≈ "+v.toFixed(2):"−10 (no edge)";
+    clear(svg);var x0=30,x1=490,y0=70,y1=170,sc=3,ex=x0+(x1-x0)*p,ly=y0+(y1-y0)*p,ey=ly-hh*sc;
+    svg.appendChild(s("line",{x1:10,y1:200,x2:510,y2:200,stroke:"rgba(242,236,225,.2)"}));
+    svg.appendChild(s("line",{x1:x0,y1:200,x2:x0,y2:y0,stroke:"#F2ECE1","stroke-width":"2"}));svg.appendChild(s("circle",{cx:x0,cy:y0,r:5,fill:"#FFB547"}));
+    svg.appendChild(s("line",{x1:x1,y1:200,x2:x1,y2:y1,stroke:"#F2ECE1","stroke-width":"2"}));svg.appendChild(s("rect",{x:x1-5,y:y1-5,width:10,height:10,fill:"#F2ECE1"}));
+    svg.appendChild(s("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"#3D7BFF","stroke-dasharray":"5 5","stroke-width":"1.4"}));
+    // fresnel ellipse approx radius
+    var lam=3e8/f,rad=[];for(var k=0;k<=40;k++){var t=k/40,dd1=D*t,dd2=D-dd1,r1=Math.sqrt(lam*dd1*dd2/D)*sc;rad.push([x0+(x1-x0)*t,y0+(y1-y0)*t-r1])}for(k=40;k>=0;k--){t=k/40;dd1=D*t;dd2=D-dd1;r1=Math.sqrt(lam*dd1*dd2/D)*sc;rad.push([x0+(x1-x0)*t,y0+(y1-y0)*t+r1])}
+    svg.appendChild(s("polygon",{points:rad.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" "),fill:"rgba(63,224,232,.07)",stroke:"rgba(63,224,232,.4)","stroke-dasharray":"2 3"}));
+    var bw=26;svg.appendChild(s("rect",{x:ex-bw/2,y:Math.min(ey,200),width:bw,height:Math.max(0,200-ey),fill:hh>0?"rgba(63,224,232,.18)":"rgba(242,236,225,.06)",stroke:hh>0?"#3FE0E8":"rgba(242,236,225,.3)"}));
+    if(hh>0){svg.appendChild(s("polyline",{points:[x0,y0,ex,ey,x1,y1].join(" "),fill:"none",stroke:"#FFB547","stroke-width":"1.6"}));svg.appendChild(s("line",{x1:ex,y1:ly,x2:ex,y2:ey,stroke:"#FFB547","stroke-dasharray":"2 2"}));svg.appendChild(s("text",{x:ex+16,y:(ly+ey)/2,fill:"#FFB547","font-size":"12",text:"h = "+hh.toFixed(1)+" m"}))}
+    else svg.appendChild(s("text",{x:ex+16,y:ey-6,fill:"rgba(242,236,225,.6)","font-size":"12",text:"h ≤ 0 → dropped from gprop profile"}));
+    svg.appendChild(s("text",{x:x0-4,y:y0-12,fill:"#F2ECE1","font-size":"12",text:"Tx"}));svg.appendChild(s("text",{x:x1-8,y:y1-14,fill:"#F2ECE1","font-size":"12",text:"Rx"}));
+    svg.appendChild(s("text",{x:12,y:18,fill:"rgba(242,236,225,.55)","font-size":"11",text:"1st Fresnel zone (dotted) · vertical scale exaggerated"}));
+  }
+  H.addEventListener("input",draw);Pp.addEventListener("input",draw);
+  $$("#keF button").forEach(function(b){b.addEventListener("click",function(){f=+b.getAttribute("data-f");pressGroup(b.parentNode,b);draw()})});
+  draw();
+})();
+
+/* ---------- JOIN ---------- */
+(function join(){
+  var svg=$("#joinSvg"),T=$("#joinT"),Tol=$("#joinTol"),r=rng(3),cols=11,rows=6,cell=44,ox=38,oy=40,pts=[],i;
+  for(i=0;i<26;i++){var u=i/25,gx=0.6+u*(cols-1.2),gy=2.6+Math.sin(u*5)*1.4;
+    var jx=gauss(r)*0.55,jy=gauss(r)*0.55;if(i===7||i===18){jx*=3.4;jy*=3.4}
+    pts.push({wx:gx+jx+0.4,wy:gy+jy-0.3,gx:gx+jx,gy:gy+jy,txok:!(i===12||i===21)})}
+  var STEPS=[["Read the field log","Drive_Test CSV in WGS84 degrees, one row per second with rsrp0..3 and pci/enb_id. Rows without a fix are N/A."],["CRS alignment","Project lon/lat → EPSG:3857, the same CRS as heatmap.csv x,y. Tolerance is set in ground metres and scaled by 1/cos(lat) (≈1.37 at 42.9°N)."],["Snap to the 5 m grid","Nearest grid-cell centre (a KD-tree over heatmap x,y), keeping the distance."],["Distance tolerance","Reject points farther than the tolerance from any AOI cell centre."],["Transmitter match","The measured serving cell (pci/enb_id) must map to the simulated best-server Tx. This needs a proposed best_tx export."]];
+  STEPS.forEach(function(p,k){$("#joinSteps").appendChild(h("li",{"data-k":k},h("div",null,h("h3",{text:p[0],style:"margin:0 0 2px"}),h("p",{text:p[1]}))))});
+  function draw(){var t=+T.value/100,tol=+Tol.value,tolC=tol/5,m=0,rd=0,rx=0;clear(svg);
+    $("#joinTo").textContent=["1 · read","2 · project","3 · snap","4 · tolerance","5 · Tx match"][Math.min(4,Math.floor(t*4.999))];$("#joinTolo").textContent=tol+" m ground";
+    var k=Math.min(4,Math.floor(t*4.999));$$("#joinSteps li").forEach(function(li,j){li.style.opacity=j<=k?1:.35});
+    for(var cx=0;cx<cols;cx++)for(var cy=0;cy<rows;cy++)svg.appendChild(s("rect",{x:ox+cx*cell,y:oy+cy*cell,width:cell,height:cell,fill:"rgba(63,224,232,"+(t>.2?.04:0)+")",stroke:"rgba(242,236,225,"+(t>.2?.16:.05)+")"}));
+    if(t>.2)svg.appendChild(s("text",{x:ox,y:oy-12,fill:"rgba(242,236,225,.6)","font-size":"11",text:"heatmap.csv cells · 5 m · EPSG:3857"}));
+    else svg.appendChild(s("text",{x:ox,y:oy-12,fill:"#FFB547","font-size":"11",text:"GPS fixes · WGS84 lon/lat (not yet in grid CRS)"}));
+    pts.forEach(function(p){var proj=Math.min(1,Math.max(0,(t-.0)/.25)),snap=Math.min(1,Math.max(0,(t-.4)/.2));
+      var bx=p.wx+(p.gx-p.wx)*proj,by=p.wy+(p.gy-p.wy)*proj,sx=Math.floor(p.gx)+.5,sy=Math.floor(p.gy)+.5,d=Math.hypot(p.gx-sx,p.gy-sy);
+      var inGrid=p.gx>=0&&p.gx<cols&&p.gy>=0&&p.gy<rows,far=!inGrid||d>tolC,X=bx+(sx-bx)*snap,Y=by+(sy-by)*snap,col="#FFB547",op=1;
+      if(t>=.6&&far){col="#FF7A8A";op=.6;X=bx;Y=by}
+      if(t>=.8&&!far&&!p.txok){col="#FF7A8A";op=.6}
+      if(t>=.6){if(far)rd++;else if(t>=.8&&!p.txok)rx++;else m++}
+      var cxp=ox+X*cell,cyp=oy+Y*cell;
+      if(t>=.6&&t<.8&&!far)svg.appendChild(s("circle",{cx:ox+sx*cell,cy:oy+sy*cell,r:tolC*cell,fill:"none",stroke:"rgba(63,224,232,.35)","stroke-dasharray":"3 3"}));
+      if(snap>0&&snap<1)svg.appendChild(s("line",{x1:ox+bx*cell,y1:oy+by*cell,x2:cxp,y2:cyp,stroke:"rgba(255,181,71,.4)"}));
+      if(t>=.6&&!far&&(t<.8||p.txok))svg.appendChild(s("rect",{x:ox+(sx-.5)*cell+2,y:oy+(sy-.5)*cell+2,width:cell-4,height:cell-4,fill:"rgba(255,181,71,.13)",stroke:"none"}));
+      svg.appendChild(s("circle",{cx:cxp,cy:cyp,r:4.5,fill:col,opacity:op}));
+      if(t>=.8&&!far&&!p.txok)svg.appendChild(s("text",{x:cxp+7,y:cyp-6,fill:"#FF7A8A","font-size":"10",text:"pci≠best_tx"}));
+      if(t>=.6&&far)svg.appendChild(s("text",{x:cxp+7,y:cyp+4,fill:"#FF7A8A","font-size":"10",text:"> tol"}));
+    });
+    $("#joinM").textContent=t>=.6?m:"–";$("#joinR").textContent=t>=.6?rd:"–";$("#joinX").textContent=t>=.8?rx:"–";
+  }
+  T.addEventListener("input",draw);Tol.addEventListener("input",draw);draw();
+})();
+
+/* ---------- RESIDUAL ---------- */
+(function residual(){
+  var M=$("#rM"),A=$("#rA"),S=$("#rS");
+  function draw(){var m=+M.value,a=+A.value,sv=+S.value,al=m+a,res=al-sv;
+    $("#rMo").textContent=fmtS(m)+" dBm";$("#rAo").textContent=fmt(a)+" dB";$("#rSo").textContent=fmtS(sv)+" dBm";
+    var e=$("#rEq");clear(e);
+    add(e,[h("span",{cls:"m",text:"("+fmtS(m)+" "+(a>=0?"+ ":"− ")+Math.abs(a).toFixed(1)+")"}),h("span",{cls:"o",text:" − "}),h("span",{cls:"s",text:"("+fmtS(sv)+")"}),h("span",{cls:"o",text:" = "}),h("b",{cls:"x",text:fmt(res)+" dB"}),h("br"),
+      h("span",{cls:"o",style:"opacity:.6;font-size:.8em",text:"measured_aligned − simulated = residual  ·  "+(res>0?"simulator too pessimistic here":res<0?"simulator too optimistic here":"exact match")})]);
+    $("#rWarn").textContent=a===0?"With 0 dB alignment, this subtracts RSRP (per resource element) from generic RSS as if they were the same quantity. Real use needs a reference/bandwidth/power alignment before subtracting. The slider value is illustrative, not a calibrated constant.":"The alignment offset stands in for converting measured RSRP to the simulator's RSS definition (frequency, bandwidth, Tx power, antenna). Its true value must be derived, not tuned.";
+  }
+  [M,A,S].forEach(function(x){x.addEventListener("input",draw)});draw();
+  var body=$("#resBranchBody");
+  function show(b){clear(body);
+    if(b==="local"){add(body,[h("div",{style:"margin-bottom:10px"},st("impl"),document.createTextNode(" "),st("prop","Residual: proposed")),
+      h("p",{cls:"small muted",text:"Local prop writes heatmap.csv with a header and 33 columns, where column 3 is the simulated rss in dBm. With --truth it also writes comparison.csv (x,y,absolute_error_db) = |measured − predicted|, which is unsigned, so the direction of the error is lost."}),
+      h("p",{cls:"small muted",text:"The twin model keeps separate arrays: twin->buildings[] and twin->trees[], both loaded by the shared read_plane_clusters."}),
+      h("a",{href:L+"prop/prop.c#L475-L507",target:"_blank",rel:"noopener",cls:"chip",text:"prop.c truth_cmp L475-507 ↗"}),h("a",{href:L+"prop/twin.c#L120-L177",target:"_blank",rel:"noopener",cls:"chip",text:"twin.c read_plane_clusters ↗"})])}
+    else{add(body,[h("div",{style:"margin-bottom:10px"},st("bob","Bob aab09f8 · target generation implemented")),
+      h("p",{cls:"small muted",text:"gen_model_input_data reads headerless input_data.csv (x,y,measured rss, already EPSG:3857). It simulates the strongest Tx at each measured point and overwrites column 3 with true_rss − predicted. The result is a HEADERLESS 31-column heatmap.csv whose third column is a residual in dB."}),
+      h("p",{cls:"small",style:"color:var(--rose)",text:"This residual is not absolute power. Bob's bin/heatmap.py (aab09f8:304) reads the file with pandas' default header inference, so the first headerless sample becomes column names, and it would still colour the residual as dBm on −120..−60. The branch generates training targets only; no correction model is trained or applied."}),
+      h("p",{cls:"small muted",text:"Bob uses unified typed Obstruction objects in a single objects[] array. Source reading flags known issues: read_objects resets the array per file, so trees.csv discards buildings, and convert_tree leaves points[2] unset. None of this has been validated in production."}),
+      h("a",{href:B+"prop.c#L389-L522",target:"_blank",rel:"noopener",cls:"chip",text:"prop.c gen_model_input_data ↗"}),h("a",{href:B+"twin.h#L1-L95",target:"_blank",rel:"noopener",cls:"chip",text:"twin.h Obstruction ↗"})])}
+  }
+  $$("#resBranch button").forEach(function(b){b.addEventListener("click",function(){pressGroup(b.parentNode,b);show(b.getAttribute("data-b"))})});show("local");
+})();
+
+/* ---------- CENTERING ---------- */
+(function centering(){
+  var r=rng(21),SENS=[["S1",-96,2.2,"#3FE0E8"],["S2",-87,3.0,"#3D7BFF"],["S3",-103,1.7,"#FFB547"],["S4",-81,2.5,"#A48BFF"]],data=[],def="hist",view="raw";
+  SENS.forEach(function(sn,i){var arr=[];for(var k=0;k<120;k++)arr.push(sn[1]+sn[2]*gauss(r)+1.2*Math.sin(k/9+i));data.push(arr)});
+  // synthetic gprop baseline per sensor location: off by a site-specific amount
+  var SIM=[-90.5,-88.2,-95.0,-79.4];
+  function mean(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+  function sd(a){var m=mean(a);return Math.sqrt(a.reduce(function(x,y){return x+(y-m)*(y-m)},0)/(a.length-1))}
+  function series(){return data.map(function(a,i){if(view==="raw")return a;if(def==="hist"){var m=mean(a);return a.map(function(v){return v-m})}return a.map(function(v){return v-SIM[i]})})}
+  function draw(){var S=series(),all=[].concat.apply([],S),lo=Math.floor(Math.min.apply(null,all)),hi=Math.ceil(Math.max.apply(null,all));
+    if(view!=="raw"){lo=Math.min(lo,-10);hi=Math.max(hi,10)}
+    var bins=36,bw=(hi-lo)/bins,svg=$("#cSvg");clear(svg);var W=640,H=300,pl=40,pb=36,pt=16,counts=S.map(function(a){var c=new Array(bins).fill(0);a.forEach(function(v){c[Math.min(bins-1,Math.floor((v-lo)/bw))]++});return c});
+    var mx=0;for(var b=0;b<bins;b++){var tot=0;counts.forEach(function(c){tot+=c[b]});mx=Math.max(mx,tot)}
+    var x=function(v){return pl+(v-lo)/(hi-lo)*(W-pl-10)},y=function(c){return H-pb-c/mx*(H-pb-pt)};
+    for(b=0;b<bins;b++){var acc=0;counts.forEach(function(c,i){if(!c[b])return;var y0=y(acc),y1=y(acc+c[b]);svg.appendChild(s("rect",{x:x(lo+b*bw)+.5,y:y1,width:Math.max(1,x(lo+(b+1)*bw)-x(lo+b*bw)-1),height:y0-y1,fill:SENS[i][3],opacity:.85}));acc+=c[b]})}
+    svg.appendChild(s("line",{x1:pl,y1:H-pb,x2:W-10,y2:H-pb,stroke:"rgba(242,236,225,.3)"}));
+    var step=Math.max(2,Math.round((hi-lo)/8/2)*2);for(var tv=Math.ceil(lo/step)*step;tv<=hi;tv+=step){svg.appendChild(s("line",{x1:x(tv),y1:H-pb,x2:x(tv),y2:H-pb+4,stroke:"rgba(242,236,225,.4)"}));svg.appendChild(s("text",{x:x(tv),y:H-pb+18,"text-anchor":"middle",fill:"rgba(242,236,225,.6)","font-size":"11",text:String(tv)}))}
+    svg.appendChild(s("text",{x:W-10,y:H-4,"text-anchor":"end",fill:"rgba(242,236,225,.6)","font-size":"11",text:view==="raw"?"measured RSRP (dBm)":def==="hist"?"RSRP − sensor mean (dB)":"measured − simulated (dB)"}));
+    if(view!=="raw")svg.appendChild(s("line",{x1:x(0),y1:pt,x2:x(0),y2:H-pb,stroke:"#F2ECE1","stroke-dasharray":"3 3"}));
+    SENS.forEach(function(sn,i){svg.appendChild(s("rect",{x:pl+10+i*70,y:4,width:10,height:10,fill:sn[3]}));svg.appendChild(s("text",{x:pl+24+i*70,y:13,fill:"rgba(242,236,225,.75)","font-size":"11",text:sn[0]}))});
+    var tb=$("#cTable");clear(tb);tb.appendChild(h("thead",null,h("tr",null,h("th",{text:"sensor"}),h("th",{text:"mean"}),h("th",{text:"std"}),h("th",{text:"std raw"}))));var bd=h("tbody");
+    S.forEach(function(a,i){bd.appendChild(h("tr",null,h("td",null,h("span",{style:"display:inline-block;width:9px;height:9px;margin-right:6px;background:"+SENS[i][3]}),SENS[i][0]),h("td",{cls:"mono",text:fmtS(mean(a))}),h("td",{cls:"mono",text:sd(a).toFixed(2)}),h("td",{cls:"mono faint",text:sd(data[i]).toFixed(2)})))});
+    bd.appendChild(h("tr",null,h("td",{text:"pooled"}),h("td",{cls:"mono",text:fmtS(mean(all))}),h("td",{cls:"mono",style:"color:var(--amber)",text:sd(all).toFixed(2)}),h("td",{cls:"mono faint",text:sd([].concat.apply([],data)).toFixed(2)})));tb.appendChild(bd);
+    $("#cCap").textContent="Four synthetic sensors with 120 hourly values each. "+(view==="raw"?"Raw values: the pooled spread is dominated by offsets between sensors.":def==="hist"?"After zero_mean, every sensor's mean is exactly 0 and its own std is unchanged. Only the pooled spread shrinks.":"After subtracting a synthetic gprop baseline, the residual means are not zero. They show where the simulator is biased per location.");
+    $("#cNote").textContent=def==="hist"?"Historical (experiment.py zero_mean): sensor means come from training rows and are added back for final dB tables. For Elmira the means come from Elmira labels, which is calibration at the target site.":"Proposed: this residual needs no sensor-mean calibration, but it does need alignment between the RSRP and RSS definitions, plus a reliable join. It is not implemented locally. Bob's branch generates it at measured points.";
+    $("#cNote").className="note"+(def==="hist"?"":" r");
+  }
+  $$("#cDef button").forEach(function(b){b.addEventListener("click",function(){def=b.getAttribute("data-d");pressGroup(b.parentNode,b);draw()})});
+  $$("#cView button").forEach(function(b){b.addEventListener("click",function(){view=b.getAttribute("data-v");pressGroup(b.parentNode,b);draw()})});
+  draw();
+})();
+
+/* ---------- SPLITS ---------- */
+(function splits(){
+  var r=rng(5),P=[],i,mode="random";for(i=0;i<240;i++){var cx=(i%3),cy=Math.floor(i/80);P.push({x:40+r()*520,y:30+r()*280,rnd:r(),t:r(),s:i%4})}
+  // deterministic 48 test indices for random
+  var order=P.map(function(p,i){return [p.rnd,i]}).sort(function(a,b){return a[0]-b[0]}).map(function(a){return a[1]}),rtest={};order.slice(0,48).forEach(function(i){rtest[i]=1});
+  var TXT={
+   random:["demo","The demo calls train_test_split(test_size=0.2, random_state=42) once, giving 192/48. Its synthetic rows have no coordinates at all. The map shows what the same random rule would do to real geolocated cells: most test cells sit right next to training cells."],
+   block:["prop","Proposed: hold out whole spatial blocks (and later, transmitters), so no training point shares a block with a test point. Points near a block edge can still have training neighbours just across the boundary (see 'test next to train'); add a buffer zone if you need separation. The demo does not do this, and neither do the weather scripts."],
+   time:["hist","Historical NN run: Buffalo train 2022-06-20 → 2024-04-25 19:00, then validation and test share the same later window (2024-04-25 20:00 → 05-31), so they are not independent. The five 'splits' refit on identical arrays, which is repeated fitting rather than 5-fold CV. The later fold script is an expanding-window comparison whose declared validation files are never loaded."],
+   site:["hist","Historical transfer: fit on Buffalo, evaluate on Elmira (2024-03-07 → 11-10). Scalers and encoders are fit on Buffalo, but Elmira's sensor means come from Elmira labels."]};
+  function assign(p,i){if(mode==="random")return rtest[i]?1:0;if(mode==="block"){var bx=Math.floor((p.x-40)/130),by=Math.floor((p.y-30)/94);return (bx===1&&by===1)||(bx===3&&by===0)||(bx===0&&by===2)?1:0}
+    if(mode==="time")return p.t>0.86?1:0;return p.s===3?1:0}
+  function draw(){var svg=$("#spSvg");clear(svg);var tr=0,te=0,lk=0,pos=[];
+    P.forEach(function(p,i){var a=assign(p,i),X=p.x,Y=p.y;
+      if(mode==="time"){X=40+p.t*520;Y=50+p.s*70+(p.rnd-.5)*40}
+      if(mode==="site"){if(p.s===3){X=430+(p.x-40)/520*130;Y=170+(p.y-30)/280*130}else{X=40+(p.x-40)/520*300;Y=30+(p.y-30)/280*280}}
+      pos.push([X,Y,a]);a?te++:tr++});
+    if(mode==="block"){for(var bx=0;bx<4;bx++)for(var by=0;by<3;by++){var hold=(bx===1&&by===1)||(bx===3&&by===0)||(bx===0&&by===2);svg.appendChild(s("rect",{x:40+bx*130,y:30+by*94,width:130,height:94,fill:hold?"rgba(255,122,138,.08)":"none",stroke:hold?"rgba(255,122,138,.6)":"rgba(242,236,225,.12)","stroke-dasharray":hold?"4 3":null}))}}
+    if(mode==="time"){svg.appendChild(s("line",{x1:40+.86*520,y1:20,x2:40+.86*520,y2:320,stroke:"#FFB547","stroke-dasharray":"4 3"}));svg.appendChild(s("text",{x:40,y:330,fill:"rgba(242,236,225,.6)","font-size":"11",text:"time → (rows = sensors)"}));svg.appendChild(s("text",{x:40+.86*520+6,y:24,fill:"#FFB547","font-size":"11",text:"val = test window"}))}
+    if(mode==="site"){svg.appendChild(s("text",{x:40,y:22,fill:"rgba(242,236,225,.7)","font-size":"12",text:"Buffalo (train)"}));svg.appendChild(s("text",{x:430,y:160,fill:"#FFB547","font-size":"12",text:"Elmira (test)"}))}
+    pos.forEach(function(p){if(!p[2])return;var near=pos.some(function(q){return !q[2]&&Math.hypot(q[0]-p[0],q[1]-p[1])<22});if(near)lk++});
+    pos.forEach(function(p){svg.appendChild(p[2]?s("rect",{x:p[0]-3.5,y:p[1]-3.5,width:7,height:7,fill:"#FFB547"}):s("circle",{cx:p[0],cy:p[1],r:3,fill:"#3FE0E8",opacity:.7}))});
+    svg.appendChild(s("circle",{cx:470,cy:330,r:3,fill:"#3FE0E8"}));svg.appendChild(s("text",{x:478,y:334,fill:"rgba(242,236,225,.7)","font-size":"11",text:"train"}));svg.appendChild(s("rect",{x:522,y:326,width:7,height:7,fill:"#FFB547"}));svg.appendChild(s("text",{x:534,y:334,fill:"rgba(242,236,225,.7)","font-size":"11",text:"test"}));
+    $("#spTr").textContent=tr;$("#spTe").textContent=te;$("#spLk").textContent=mode==="time"||mode==="site"?"n/a":(Math.round(lk/te*100)+"%");
+    var bd=$("#spBadge");clear(bd);bd.appendChild(st(TXT[mode][0]));$("#spTxt").textContent=TXT[mode][1];
+  }
+  $$("#spSeg button").forEach(function(b){b.addEventListener("click",function(){mode=b.getAttribute("data-m");pressGroup(b.parentNode,b);draw()})});draw();
+})();
+
+/* ---------- MODELS ---------- */
+(function models(){
+  var M=[
+   ["Neural Network","PyTorch 6→128→128→1, LeakyReLU ×2, Adam lr 0.01, full-batch MSE",200,"epoch","nn"],
+   ["XGBoost","200 trees · lr 0.05 · depth 4 · reg:squarederror",200,"tree","boost"],
+   ["LightGBM","lgb.train · regression_l1 · 200 rounds · 15 leaves · min_data 5",200,"round","leaf"],
+   ["Gradient Boosting","sklearn GBR · 200 trees · lr 0.05 · depth 3",200,"stage","boost"],
+   ["Random Forest","100 trees · bootstrap averaging",100,"tree","rf"],
+   ["LinearSVR","C 1.0 · ε 0.01 · max_iter 20000",20000,"iter cap","svr"]
+  ];
+  var grid=$("#mGrid"),cards=[];
+  M.forEach(function(m){var svg=s("svg",{viewBox:"0 0 200 92","aria-hidden":"true"}),bar=h("i"),stepEl=h("div",{cls:"mstep",text:"idle · press replay"});
+    var c=h("div",{cls:"mcard"},h("h3",{text:m[0],style:"margin:0"}),svg,h("div",{cls:"bar",role:"progressbar","aria-label":m[0]+" explanatory progress","aria-valuemin":"0","aria-valuemax":"100","aria-valuenow":"0"},bar),stepEl,h("div",{cls:"mcfg",text:m[1]}));
+    grid.appendChild(c);cards.push({m:m,svg:svg,bar:bar,step:stepEl,pb:c.querySelector(".bar")})});
+  function toy(x){return Math.sin(x*3)*.5+x*.6}
+  function glyph(cd,p){var svg=cd.svg,k=cd.m[4],i;clear(svg);
+    var pts=[];for(i=0;i<=40;i++){var x=i/40;pts.push([10+x*180,80-((toy(x)+.5)/1.6)*70])}
+    svg.appendChild(s("polyline",{points:pts.map(function(q){return q.join(",")}).join(" "),fill:"none",stroke:"rgba(242,236,225,.25)","stroke-dasharray":"2 3"}));
+    if(k==="nn"){var L=[[30,[25,45,65]],[100,[15,30,45,60,75]],[170,[45]]];L.forEach(function(l,li){l[1].forEach(function(y){if(li<2)L[li+1][1].forEach(function(y2){svg.appendChild(s("line",{x1:l[0],y1:y,x2:L[li+1][0],y2:y2,stroke:"#A48BFF","stroke-opacity":(.08+.5*p).toFixed(2)}))});svg.appendChild(s("circle",{cx:l[0],cy:y,r:4,fill:p>li/3?"#A48BFF":"#151D33",stroke:"#A48BFF"}))})});return}
+    var n=Math.max(1,Math.round(p*(k==="rf"?8:12))),fit=[];
+    for(i=0;i<=40;i++){x=i/40;var y=0;
+      if(k==="boost"||k==="leaf"){var steps=k==="leaf"?Math.round(2+p*13):Math.round(1+p*8);y=toy(Math.round(x*steps)/steps)*Math.min(1,.25+p)}
+      else if(k==="rf"){y=toy(x)*(.4+.6*p)}
+      else if(k==="svr"){y=(.1+.25*x)*(.3+.7*p)+.1}
+      fit.push([10+x*180,80-((y+.5)/1.6)*70])}
+    if(k==="rf"){for(var g=0;g<n;g++){var off=(g-n/2)*1.6;svg.appendChild(s("polyline",{points:fit.map(function(q,j){return q[0]+","+(q[1]+off*Math.sin(j+g)).toFixed(1)}).join(" "),fill:"none",stroke:"#3FE0E8","stroke-opacity":".18"}))}}
+    if(k==="svr"){svg.appendChild(s("polygon",{points:fit.map(function(q){return q[0]+","+(q[1]-6)}).concat(fit.slice().reverse().map(function(q){return q[0]+","+(q[1]+6)})).join(" "),fill:"rgba(164,139,255,.12)"}))}
+    svg.appendChild(s("polyline",{points:fit.map(function(q){return q.join(",")}).join(" "),fill:"none",stroke:k==="rf"?"#3FE0E8":"#A48BFF","stroke-width":"2"}));
+  }
+  cards.forEach(function(c){glyph(c,1)});
+  var raf=null;
+  function play(){if(raf)cancelAnimationFrame(raf);var t0=performance.now(),dur=[3200,2600,2400,2900,2000,1600];
+    function frame(now){var done=true;cards.forEach(function(c,i){var p=RM?1:Math.min(1,Math.max(0,(now-t0-i*180)/dur[i]));if(p<1)done=false;
+      c.bar.style.width=(p*100).toFixed(1)+"%";c.pb.setAttribute("aria-valuenow",Math.round(p*100));var n=Math.round(p*c.m[2]);
+      c.step.textContent=p>=1?(c.m[4]==="svr"?"converged within "+c.m[2]+" "+c.m[3]+" (illustrative)":c.m[2]+" / "+c.m[2]+" "+c.m[3]+"s · predict 48 held-out rows"):(c.m[3]+" "+n+" / "+c.m[2]);
+      glyph(c,p)});
+      if(!done)raf=requestAnimationFrame(frame);else raf=null}
+    raf=requestAnimationFrame(frame)}
+  $("#mPlay").addEventListener("click",play);
+  DEMO6.forEach(function(f){$("#demoFeat").appendChild(h("span",{cls:"chip",text:f,style:"border-color:rgba(164,139,255,.5)"}))});
+  $("#demoFeat").appendChild(h("span",{cls:"chip",text:"→ rss (synthetic dBm)",style:"color:var(--amber)"}));
+})();
+
+/* ---------- RESULTS ---------- */
+(function results(){
+  var ROWS=[["Neural Network",1.83,2.13],["XGBoost",2.27,2.21],["LightGBM",2.32,2.18],["Gradient Boosting",null,null],["Random Forest",2.56,2.33],["LinearSVR (SVR)",2.83,2.67]];
+  var site="both",metric="mae";
+  function draw(){var svg=$("#chart");$$("#chart > :not(title)").forEach(function(n){n.remove()});
+    var W=640,pl=150,pr=50,top=26,rowH=48,max=3.2,x=function(v){return pl+v/max*(W-pl-pr)};
+    if(metric!=="mae"){svg.appendChild(s("text",{x:pl,y:16,fill:"#FFB547","font-size":"12",text:metric.toUpperCase().replace("R2","R²")+" is not in the user-supplied historical result series"}))}
+    for(var g=0;g<=3;g++){svg.appendChild(s("line",{x1:x(g),y1:top,x2:x(g),y2:top+rowH*6,stroke:"rgba(242,236,225,.08)"}));if(metric==="mae")svg.appendChild(s("text",{x:x(g),y:top+rowH*6+16,"text-anchor":"middle",fill:"rgba(242,236,225,.5)","font-size":"11",text:g+" dB"}))}
+    ROWS.forEach(function(r,i){var y=top+i*rowH;svg.appendChild(s("text",{x:pl-10,y:y+rowH/2+4,"text-anchor":"end",fill:"rgba(242,236,225,.85)","font-size":"12",text:r[0]}));
+      var series=site==="both"?[[1,"Buffalo","#FFB547"],[2,"Elmira","#3FE0E8"]]:site==="buffalo"?[[1,"Buffalo","#FFB547"]]:[[2,"Elmira","#3FE0E8"]];
+      series.forEach(function(sr,j){var bh=site==="both"?14:22,by=y+(site==="both"?8+j*17:12),v=metric==="mae"?r[sr[0]]:null;
+        if(v==null){svg.appendChild(s("rect",{x:pl,y:by,width:x(max)-pl,height:bh,fill:"none",stroke:"rgba(242,236,225,.2)","stroke-dasharray":"3 4",rx:3}));svg.appendChild(s("text",{x:pl+8,y:by+bh/2+4,fill:"rgba(242,236,225,.5)","font-size":"11",text:"N/A · not reported ("+sr[1]+")"}))}
+        else{var rect=s("rect",{x:pl,y:by,width:RM?x(v)-pl:0,height:bh,fill:sr[2],rx:3,opacity:.9});svg.appendChild(rect);if(!RM)requestAnimationFrame(function(){rect.style.transition="width .8s cubic-bezier(.16,1,.3,1)";rect.setAttribute("width",x(v)-pl)});
+          svg.appendChild(s("text",{x:x(v)+6,y:by+bh/2+4,fill:"rgba(242,236,225,.9)","font-size":"11",text:v.toFixed(2)}))}})});
+    if(site==="both"&&metric==="mae"){svg.appendChild(s("rect",{x:pl,y:4,width:10,height:10,fill:"#FFB547"}));svg.appendChild(s("text",{x:pl+14,y:13,fill:"rgba(242,236,225,.7)","font-size":"11",text:"Buffalo"}));svg.appendChild(s("rect",{x:pl+80,y:4,width:10,height:10,fill:"#3FE0E8"}));svg.appendChild(s("text",{x:pl+94,y:13,fill:"rgba(242,236,225,.7)","font-size":"11",text:"Elmira"}))}
+  }
+  $$("#rSite button").forEach(function(b){b.addEventListener("click",function(){site=b.getAttribute("data-s");pressGroup(b.parentNode,b);draw()})});
+  $$("#rMetric button").forEach(function(b){b.addEventListener("click",function(){metric=b.getAttribute("data-k");pressGroup(b.parentNode,b);draw()})});
+  draw();
+  var tb=$("#rTable"),HD=["Model","Buffalo MAE","Elmira MAE","Δ Elmira−Buffalo","RMSE","R²","Pearson"];
+  tb.appendChild(h("thead",null,h("tr",null,HD.map(function(x){return h("th",{scope:"col",text:x})}))));var bd=h("tbody");
+  function explain(r,c){var name=r[0];
+    if(c===1||c===2){var v=r[c];return v==null?name+" has no "+HD[c]+" in the user-supplied historical series. Classic Gradient Boosting appears in the synthetic demo but not in the reviewed weather scripts, so the cell shows N/A rather than zero.":name+" "+HD[c]+" = "+v.toFixed(2)+" dB. This is a user-reported historical value for weather-based, per-sensor-centered RSRP, in dB. The reviewed scripts inverse-scale predictions back to dB before scoring, but exactly how this supplied number was produced was not reproduced. It was not re-run for this page."}
+    if(c===3){if(r[1]==null)return "No difference can be computed without both MAEs.";var d=r[2]-r[1],pc=(r[2]/r[1]-1)*100;return name+": "+r[2].toFixed(2)+" − "+r[1].toFixed(2)+" = "+fmt(d,2)+" dB ("+fmt(pc,1)+"%). Elmira scores depend on Elmira's own label means (target-site calibration)."}
+    return HD[c]+" is not in the user-supplied historical result series. Values exist only for the synthetic demo (RMSE, R²; never Pearson) and cannot fill this historical table."}
+  var cells=[];
+  ROWS.forEach(function(r){var tr=h("tr",null,h("th",{scope:"row",text:r[0],style:"font:500 14px var(--sans);text-transform:none;letter-spacing:0;color:var(--paper)"}));
+    for(var c=1;c<=6;c++){var txt,na=false;if(c<=2){txt=r[c]==null?"N/A":r[c].toFixed(2);na=r[c]==null}else if(c===3){if(r[1]==null){txt="N/A";na=true}else{txt=fmt(r[2]-r[1],2)}}else{txt="N/A";na=true}
+      (function(cc){var td=h("td",{tabindex:"0",cls:(na?"na ":"")+"mono","aria-selected":"false",text:txt});td.addEventListener("click",function(){sel(td,r,cc)});td.addEventListener("focus",function(){sel(td,r,cc)});td.addEventListener("keydown",function(e){var i=cells.indexOf(td),n=null;if(e.key==="ArrowRight")n=cells[i+1];if(e.key==="ArrowLeft")n=cells[i-1];if(e.key==="ArrowDown")n=cells[i+6];if(e.key==="ArrowUp")n=cells[i-6];if(n){e.preventDefault();n.focus()}});cells.push(td);tr.appendChild(td)})(c)}
+    bd.appendChild(tr)});
+  tb.appendChild(bd);
+  function sel(td,r,c){cells.forEach(function(x){x.setAttribute("aria-selected",x===td?"true":"false")});var e=$("#cellExp");clear(e);e.appendChild(h("div",{style:"margin-bottom:8px"},st(c<=3&&!(r[1]==null)?"hist":"hist",c<=3?"Historical · user-reported":"Not reported")));e.appendChild(h("p",{cls:"small",style:"margin:0",text:explain(r,c)}))}
+})();
+
+/* ---------- TRANSFER ---------- */
+(function transfer(){
+  var svg=$("#trSvg"),lon0=-80.2,lon1=-75.3,lat0=41.7,lat1=43.75;
+  function P(lo,la){return [(lo-lon0)/(lon1-lon0)*600,(lat1-la)/(lat1-lat0)*360]}
+  function path(a){return a.map(function(q,i){var p=P(q[0],q[1]);return (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}).join(" ")+"Z"}
+  // approximate schematic shapes
+  svg.appendChild(s("path",{d:path([[-80.2,42.2],[-79.6,42.45],[-79.0,42.75],[-78.9,42.92],[-79.3,43.0],[-80.2,42.75]]),fill:"rgba(61,123,255,.12)",stroke:"rgba(61,123,255,.5)"}));
+  svg.appendChild(s("path",{d:path([[-79.1,43.25],[-78.0,43.38],[-77.0,43.3],[-76.2,43.55],[-76.3,43.75],[-79.6,43.75]]),fill:"rgba(61,123,255,.12)",stroke:"rgba(61,123,255,.5)"}));
+  svg.appendChild(s("text",{x:P(-79.9,42.5)[0],y:P(-79.9,42.5)[1],fill:"rgba(110,155,255,.7)","font-size":"11",text:"Lake Erie"}));svg.appendChild(s("text",{x:P(-78.3,43.6)[0],y:P(-78.3,43.6)[1],fill:"rgba(110,155,255,.7)","font-size":"11",text:"Lake Ontario"}));
+  svg.appendChild(s("line",{x1:0,y1:P(0,42.0)[1],x2:600,y2:P(0,42.0)[1],stroke:"rgba(242,236,225,.15)","stroke-dasharray":"4 4"}));svg.appendChild(s("text",{x:8,y:P(0,42.0)[1]+14,fill:"rgba(242,236,225,.4)","font-size":"10",text:"NY / PA (approx.)"}));
+  var b=P(-78.88,42.89),e=P(-76.81,42.09);
+  var arc=s("path",{d:"M"+b[0]+" "+b[1]+" Q "+((b[0]+e[0])/2)+" "+(Math.min(b[1],e[1])-90)+" "+e[0]+" "+e[1],fill:"none",stroke:"#FFB547","stroke-width":"1.6","class":RM?"":"ray"});svg.appendChild(arc);
+  [[b,"Buffalo · train","#FFB547"],[e,"Elmira · test","#3FE0E8"]].forEach(function(m){svg.appendChild(s("circle",{cx:m[0][0],cy:m[0][1],r:16,fill:"none",stroke:m[2],"stroke-opacity":".4"}));svg.appendChild(s("circle",{cx:m[0][0],cy:m[0][1],r:6,fill:m[2]}));svg.appendChild(s("text",{x:m[0][0]+12,y:m[0][1]+28,fill:"#F2ECE1","font-size":"13",text:m[1]}))});
+  svg.appendChild(s("text",{x:(b[0]+e[0])/2-40,y:Math.min(b[1],e[1])-50,fill:"#FFB547","font-size":"11",text:"≈ 190 km"}));
+  var T={moves:[["Features","Weather (10 columns), month/day/hour and sensor_distance."],["Scalers & encoders","Fit on Buffalo and reused for Elmira. Unknown categories are ignored."],["Model weights","RF, XGB, LGBM and LinearSVR are trained on Buffalo only. The script prints NN cells as fixed literals."],["Missing features","Elmira NaNs are filled with Buffalo column means."]],
+    local:[["Elmira sensor means","Estimated from Elmira evaluation labels (zero_mean on the Elmira set). elmira_evaluation.py adds them back for its per-sensor tables, while its overall MAE is computed on inverse-scaled centered values (the paired differences are the same). save_fold_predictions.py adds them back to both truth and prediction in its CSV exports."],["What that means","The model transfers centered variation. The absolute level is calibrated with target-site labels."],["Not claimed","Calibration-free absolute RSRP at an unlabeled site, or anything about gprop."]],
+    when:[["Buffalo train","2022-06-20 01:00 → 2024-04-25 19:00 (no_outliers file)."],["Elmira test","2024-03-07 09:00 → 2024-11-10 23:00."],["Inner validation","XGB uses a random 10% holdout and LGBM the final 10,000 rows, both after Buffalo-wide transform fitting."],["Fold script","save_fold_predictions.py runs five expanding Buffalo windows against the same test sets. Declared validation files are unused, so this is not CV."]]};
+  function show(k){var bd=$("#trBody");clear(bd);var dl=h("dl",{cls:"kv"});T[k].forEach(function(r){dl.appendChild(h("dt",{text:r[0]}));dl.appendChild(h("dd",{cls:"small",text:r[1]}))});bd.appendChild(dl);
+    bd.appendChild(h("p",{cls:"small faint",style:"margin-top:12px"},h("a",{href:WF+"elmira_evaluation.py#L134-L158",target:"_blank",rel:"noopener",text:"elmira_evaluation.py L134-158 ↗"})))}
+  var tabs=$$("#trTabs button");tabs.forEach(function(b,i){b.addEventListener("click",function(){pressGroup(b.parentNode,b,"aria-selected");tabs.forEach(function(t){t.setAttribute("tabindex",t===b?"0":"-1")});$("#trBody").setAttribute("aria-labelledby",b.id);show(b.getAttribute("data-t"))});
+    b.addEventListener("keydown",function(ev){var n=null;if(ev.key==="ArrowRight")n=tabs[(i+1)%tabs.length];if(ev.key==="ArrowLeft")n=tabs[(i+tabs.length-1)%tabs.length];if(ev.key==="Home")n=tabs[0];if(ev.key==="End")n=tabs[tabs.length-1];if(n){ev.preventDefault();n.focus();n.click()}})});
+  show("moves");
+})();
+
+/* ---------- HEATMAP ---------- */
+(function heat(){
+  var cv=$("#hm"),ctx=cv.getContext("2d"),T=$("#hmT"),GW=80,GH=50,base=[],res=[],probe=[52,30];
+  var TX=[[18,14,2],[60,38,-1]],BL=[[30,18,8,6],[44,26,6,10],[22,32,10,5],[62,12,7,8]];
+  function shadow(x,y,t){var dx=x-t[0],dy=y-t[1],n=24,k,px,py,j,b,loss=0;for(k=1;k<n;k++){px=t[0]+dx*k/n;py=t[1]+dy*k/n;for(j=0;j<BL.length;j++){b=BL[j];if(px>=b[0]&&px<=b[0]+b[2]&&py>=b[1]&&py<=b[1]+b[3]){loss=Math.max(loss,18)}}}return loss}
+  for(var y=0;y<GH;y++)for(var x=0;x<GW;x++){var best=-999;TX.forEach(function(t){var d=Math.max(1,Math.hypot(x-t[0],y-t[1]))*5;var v=t[2]-20*Math.log10(4*Math.PI*d*3.6e9/3e8)-shadow(x,y,t);if(v>best)best=v});
+    base.push(best);res.push(3.2*Math.sin(x/9+1)*Math.cos(y/7)+2.4*Math.exp(-((x-34)*(x-34)+(y-28)*(y-28))/90)+1.1)}
+  var lo=-120,hi=-60,off=document.createElement("canvas");off.width=GW;off.height=GH;var octx=off.getContext("2d");
+  function render(){var t=+T.value/100,img=octx.createImageData(GW,GH),i;
+    for(i=0;i<GW*GH;i++){var v=base[i]+t*res[i],c=rampColor((v-lo)/(hi-lo)).match(/\d+/g);img.data[i*4]=+c[0];img.data[i*4+1]=+c[1];img.data[i*4+2]=+c[2];img.data[i*4+3]=255}
+    octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height);
+    var sx=cv.width/GW,sy=cv.height/GH;ctx.strokeStyle="rgba(5,7,13,.65)";ctx.lineWidth=1.5;BL.forEach(function(b){ctx.strokeRect(b[0]*sx,b[1]*sy,b[2]*sx,b[3]*sy)});
+    TX.forEach(function(tt){ctx.fillStyle="#05070D";ctx.beginPath();ctx.arc(tt[0]*sx,tt[1]*sy,7,0,7);ctx.fill();ctx.fillStyle="#FFB547";ctx.beginPath();ctx.arc(tt[0]*sx,tt[1]*sy,4,0,7);ctx.fill()});
+    var px=(probe[0]+.5)*sx,py=(probe[1]+.5)*sy;ctx.strokeStyle="#05070D";ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,10,0,7);ctx.stroke();ctx.strokeStyle="#F2ECE1";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,10,0,7);ctx.stroke();
+    var k=probe[1]*GW+probe[0],bv=base[k],rv=res[k],sv=bv+t*rv;
+    $("#hmTo").textContent=Math.round(t*100)+"%";T.setAttribute("aria-valuetext","correction "+Math.round(t*100)+" percent");
+    $("#hmB").textContent=fmtS(bv)+" dBm";$("#hmR").textContent=fmt(rv)+" dB";$("#hmV").textContent=fmtS(sv)+" dBm";
+    var e=$("#hmEq");clear(e);add(e,[h("span",{cls:"s",text:fmtS(bv)}),h("span",{cls:"o",text:" + "+t.toFixed(2)+" × "}),h("span",{cls:"x",text:"("+fmt(rv)+")"}),h("span",{cls:"o",text:" = "}),h("b",{cls:"m",text:fmtS(sv)+" dBm"})]);
+  }
+  var lg=$("#hmLegend");var bar=document.createElement("canvas");bar.width=200;bar.height=10;bar.style.cssText="flex:1;height:10px;border-radius:5px;min-width:60px";var bc=bar.getContext("2d");for(var i=0;i<200;i++){bc.fillStyle=rampColor(i/199);bc.fillRect(i,0,1,10)}
+  lg.appendChild(h("span",{text:"−120 dBm"}));lg.appendChild(bar);lg.appendChild(h("span",{text:"−60 dBm"}));
+  function setProbe(ev){var r=cv.getBoundingClientRect();probe=[Math.max(0,Math.min(GW-1,Math.floor((ev.clientX-r.left)/r.width*GW))),Math.max(0,Math.min(GH-1,Math.floor((ev.clientY-r.top)/r.height*GH)))];render()}
+  cv.addEventListener("pointermove",setProbe);cv.addEventListener("pointerdown",setProbe);
+  cv.addEventListener("keydown",function(e){var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();var m=e.shiftKey?5:1;probe=[Math.max(0,Math.min(GW-1,probe[0]+d[0]*m)),Math.max(0,Math.min(GH-1,probe[1]+d[1]*m))];render()});
+  T.addEventListener("input",render);render();
+})();
+
+/* ---------- CODE ---------- */
+var CODE=[
+ {id:"join",label:"Sensor→grid join",kind:"prop",lang:"py",pseudo:true,file:"(proposed) join_measurements_to_grid",note:"Pseudocode for a proposed step. No file implements this in gprop on any branch.",code:
+"# PROPOSED PSEUDOCODE - not a gprop file, not implemented on any branch.\ndef join_measurements_to_grid(drive_log, heatmap, pci_to_tx, tol_ground_m=3.0):\n    pts = drive_log.dropna(subset=[\"latitude\", \"longitude\", \"rsrp0\"])\n\n    # 1. CRS alignment: NMEA WGS84 degrees -> EPSG:3857 (heatmap.csv x,y)\n    to3857 = Transformer.from_crs(4326, 3857, always_xy=True)\n    x, y = to3857.transform(pts.longitude.values, pts.latitude.values)\n\n    # Mercator units are inflated by 1/cos(lat) (~1.37 at 42.9 N)\n    tol = tol_ground_m / cos(radians(pts.latitude.mean()))\n\n    # 2. Snap to the 5 m grid (HEATMAP_RESOLUTION)\n    tree = cKDTree(heatmap[[\"x\", \"y\"]].values)\n    dist, idx = tree.query(np.c_[x, y])\n\n    # 3. Distance tolerance\n    ok = dist <= tol\n\n    # 4. Transmitter match - needs a PROPOSED best_tx export from prop\n    ok &= pts.pci.map(pci_to_tx).values == heatmap.best_tx.values[idx]\n\n    # 5. Reference alignment: measured RSRP -> simulator RSS definition\n    measured = align_rsrp_to_rss(pts.rsrp0.values, freq_hz, bandwidth, tx_power)\n    return heatmap.iloc[idx[ok]].assign(measured_dbm=measured[ok], snap_m=dist[ok])"},
+ {id:"zero",label:"Historical zero_mean",kind:"hist",lang:"py",file:"experiment.py",start:151,url:W+"experiment.py#L151-L163",note:"Weather repo main @ 4120f5d. It centers measured mean_rsrp per sensor, which is not the same as measured − gprop.",hl:[156,161],code:
+"def zero_mean(df: pd.DataFrame,\n              sensor_means: dict = None) -> tuple[pd.DataFrame, dict]:\n    if sensor_means:\n        for serial in df[\"serial\"].unique():\n            serial_mask = (df[\"serial\"] == serial)\n            df.loc[serial_mask, \"mean_rsrp\"] -= sensor_means[serial]\n    else:\n        sensor_means = dict()\n        for serial in df[\"serial\"].unique():\n            serial_mask = (df[\"serial\"] == serial)\n            sensor_means[serial] = df.loc[serial_mask, \"mean_rsrp\"].mean()\n            df.loc[serial_mask, \"mean_rsrp\"] -= sensor_means[serial]\n    return df, sensor_means"},
+ {id:"six",label:"Six-model training (demo)",kind:"demo",lang:"py",file:"examples/gprop_ml_demo.py",start:77,lns:[77, 78, 79, 80, 81, 82, 83, 84, 85, 86, "\u2026", 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105],url:L+"examples/gprop_ml_demo.py",note:"Local working copy (uncommitted edits on top of d5b621c), so the linked base revision may differ. The data is synthetic.",hl:[77,78,83,84],code:
+"    X_train, X_test, y_train, y_test, train_indices, test_indices = train_test_split(\n        X, y, np.arange(len(y)), test_size=0.2, random_state=random_state\n    )\n    X_test_raw = X_test.copy()\n    # Fit preprocessing on training rows only. MAE is measured back in dB.\n    feature_scaler = MinMaxScaler(feature_range=(0.25, 0.75))\n    target_scaler = MinMaxScaler(feature_range=(0.25, 0.75))\n    X_train = feature_scaler.fit_transform(X_train)\n    X_test = feature_scaler.transform(X_test)\n    y_scaled = target_scaler.fit_transform(y_train[:, None]).ravel()\n    ...\n    models = {\n        \"XGBoost\": XGBRegressor(\n            n_estimators=200, learning_rate=0.05, max_depth=4,\n            objective=\"reg:squarederror\", n_jobs=1, random_state=random_state,\n        ),\n        \"Gradient Boosting\": GradientBoostingRegressor(\n            n_estimators=200, learning_rate=0.05, max_depth=3,\n            subsample=1.0, random_state=random_state,\n        ),\n        \"Random Forest\": RandomForestRegressor(\n            n_estimators=100, n_jobs=1, random_state=random_state,\n        ),\n        \"LinearSVR\": LinearSVR(\n            C=1.0, epsilon=0.01, max_iter=20000, random_state=random_state,\n        ),"},
+ {id:"bob",label:"Bob residual line",kind:"bob",lang:"c",file:"prop.c (bob-restructure root)",start:402,url:B+"prop.c#L402-L427",note:"Implemented on bob-restructure @ aab09f8: this generates the residual training target at measured points. The output is headerless with 31 columns, and column 3 is in dB, not dBm. No model is trained or applied here.",hl:[407,427],code:
+"#pragma omp parallel for schedule(dynamic) \n     for (i = 0; i < len; i++) {\n\t  double curr[3];\n\t  int best, j;\n\t  double rss, ld, n = 2.5;\n\t  double true_rss = results[i].rss;\n\n\t  results[i].rss = -HUGE_VAL;\n\t  results[i].building_dist = NAN;\n\t  results[i].foliage_dist = NAN;\n\t  results[i].fs_dist = NAN;\n\t  results[i].downtilt = NAN;\n\t  best = -1;\n\t  for (j = 0; j < cnt; j++) {\n\t       curr[X] = results[i].x;\n\t       curr[Y] = results[i].y;\n\t       curr[Z] = 2.0 + ground_elevation(twin, curr[X], curr[Y]);\n\t       ld = diffraction_loss(twin, &topologies[j], curr);\n\t       rss = topologies[j].power - ld;\n\t       rss -= base_loss(&topologies[j], vertical, horizontal, curr, &n, FSPL);\n\t       if (rss > results[i].rss){\n\t\t    results[i].rss = rss;\n\t\t    best = j;\n\t       }\n\t  }\n\t  results[i].rss = true_rss - results[i].rss;"},
+ {id:"corr",label:"Proposed correction",kind:"prop",lang:"py",pseudo:true,file:"(proposed) residual correction",note:"Pseudocode for proposed work, which has not been evaluated. It reports no metrics until it has been implemented and validated on real aligned data.",code:
+"# PROPOSED PSEUDOCODE - not implemented, not evaluated.\njoined = join_measurements_to_grid(drive_log, heatmap, pci_to_tx)\njoined[\"residual_db\"] = joined.measured_dbm - joined.rss      # dB, not dBm\n\nfeatures = [\"building_distance\", \"foliage_distance\", \"free_space_distance\",\n            \"vertical_angular_separation\", \"v_vert\", \"v_horiz\"]  # + edge descriptors\njoined[\"clear_vert\"] = joined.v_vert == -10   # sentinel is valid data\n\ngroups = spatial_blocks(joined.x, joined.y, size_m=250)   # also group by Tx / time\nmodel = fit_with_group_cv(LGBMRegressor(), joined[features], joined.residual_db, groups)\n\ngrid = pd.read_csv(\"heatmap.csv\")                          # local 33-col export\ngrid[\"corrected_rss\"] = grid.rss + model.predict(grid[features])\ncompare(corrected=grid, physics_only=\"comparison.csv\")     # report both, per site"},
+ {id:"loop",label:"Best-server loop",kind:"impl",lang:"c",file:"prop/prop.c",start:266,url:L+"prop/prop.c#L266-L279",note:"Implemented on local d5b621c. Every grid cell keeps the transmitter with the highest predicted RSS. Verbatim lines 266-279 (leading indentation trimmed).",hl:[273,274,275],code:
+"for (j = 0; j < cnt; j++) {\n\tcurr[X] = xmin + (i / height) * HEATMAP_RESOLUTION;\n\tcurr[Y] = ymin + (i % height) * HEATMAP_RESOLUTION;\n\tcurr[Z] = 2.0 + ground_elevation(twin, curr[X], curr[Y]);\n\t/* Non-reentrant GEOS access shares the same lock as material intersections. */\n\t#pragma omp critical(input_parameter_geos)\n\tld = diffraction_loss(twin, &topologies[j], curr);\n\trss = topologies[j].power - ld;\n\trss -= base_loss(&topologies[j], vertical, horizontal, curr, &n, FSPL);\n\tif (rss > results[i].rss){\n\t\tresults[i].rss = rss;\n\t\tbest = j;\n\t}\n}"},
+ {id:"jv",label:"Knife-edge J(v)",kind:"impl",lang:"c",file:"prop/diffraction.c",start:486,url:L+"prop/diffraction.c#L486-L500",note:"Implemented. ITU-R P.526 single knife-edge approximation used per hop in the Epstein-Peterson cascade. v is signed; loss is 0 only when v ≤ −0.78. Verbatim lines 486-500.",hl:[497,498,499],code:
+"static double\nhop_loss(Edge hop[3], double lambda)\n{\n\tdouble m, los_elev, d1, d2, v;\n\n\tif(lambda <= 0 || hop[1].distance <= hop[0].distance\n\t\t|| hop[2].distance <= hop[1].distance) return 0;\n\tm = (hop[2].elev - hop[0].elev) / (hop[2].distance - hop[0].distance);\n\tlos_elev = m * (hop[1].distance - hop[0].distance) + hop[0].elev;\n\td1 = hypot(hop[1].distance - hop[0].distance, los_elev - hop[0].elev);\n\td2 = hypot(hop[2].distance - hop[1].distance, los_elev - hop[2].elev);\n\tv = (hop[1].elev - los_elev) * sqrt(2 / lambda * (1 / d1 + 1 / d2));\n\tif(v <= -0.78) return 0;\n\treturn 6.9 + 20 * log10(sqrt((v - 0.1) * (v - 0.1) + 1) + v - 0.1);\n}"}
+];
+function highlight(line,lang){
+  var frag=document.createDocumentFragment(),re=lang==="c"?/(\/\*.*?\*\/|\/\/.*$)|("(?:[^"\\]|\\.)*")|(#\s*\w+)|\b(for|if|else|return|double|int|char|static|void|while|struct|const|size_t)\b|\b(\d+\.?\d*(?:e[-+]?\d+)?)\b|\b([A-Za-z_]\w*)(?=\s*\()/g
+    :/(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@\w+)|\b(def|return|for|in|if|else|elif|import|from|as|with|None|True|False|dict|not|and|or|lambda)\b|\b(\d+\.?\d*(?:e[-+]?\d+)?)\b|\b([A-Za-z_]\w*)(?=\s*\()/g;
+  var last=0,m;while((m=re.exec(line))){if(m.index>last)frag.appendChild(document.createTextNode(line.slice(last,m.index)));
+    var cls=m[1]?"tk-c":m[2]?"tk-s":m[3]?"tk-p":m[4]?"tk-k":m[5]?"tk-n":"tk-f";frag.appendChild(h("span",{cls:cls,text:m[0]}));last=re.lastIndex;if(m[0].length===0)re.lastIndex++}
+  if(last<line.length)frag.appendChild(document.createTextNode(line.slice(last)));return frag}
+function codeBlock(c){var pre=h("pre",{cls:"code",tabindex:"0","aria-label":c.file+" code"}),code=h("code");var start=c.start||1;
+  c.code.split("\n").forEach(function(l,i){var n=c.lns?c.lns[i]:start+i,ln=h("span",{cls:"ln"+(c.hl&&c.hl.indexOf(n)>=0?" hl":""),"data-n":c.pseudo?String(i+1):String(n)});ln.appendChild(highlight(l,c.lang));ln.appendChild(document.createTextNode("\n"));code.appendChild(ln)});
+  pre.appendChild(code);return pre}
+function copyText(txt,btn){function ok(){var o=btn.textContent;btn.textContent="Copied ✓";toast("Copied to clipboard");setTimeout(function(){btn.textContent=o},1400)}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok,fallback)}else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){toast("Copy failed. Select the text manually.")}ta.remove()}}
+(function codeTabs(){var tabs=$("#codeTabs"),btns=[],col={impl:"var(--cyan)",demo:"var(--violet)",hist:"var(--amber)",prop:"var(--rose)",bob:"var(--electric-2)"};
+  CODE.forEach(function(c,i){var b=h("button",{type:"button",role:"tab",id:"tab-"+c.id,"aria-controls":"codePanel","aria-selected":i===0?"true":"false",tabindex:i===0?"0":"-1"},h("span",{cls:"dot",style:"background:"+col[c.kind]}),c.label);
+    b.addEventListener("click",function(){sel(i)});b.addEventListener("keydown",function(e){var n=null;if(e.key==="ArrowRight")n=(i+1)%CODE.length;if(e.key==="ArrowLeft")n=(i+CODE.length-1)%CODE.length;if(e.key==="Home")n=0;if(e.key==="End")n=CODE.length-1;if(n!=null){e.preventDefault();sel(n);btns[n].focus()}});
+    btns.push(b);tabs.appendChild(b)});
+  function sel(i){var c=CODE[i];btns.forEach(function(b,j){b.setAttribute("aria-selected",j===i?"true":"false");b.setAttribute("tabindex",j===i?"0":"-1")});
+    $("#codePanel").setAttribute("aria-labelledby","tab-"+c.id);
+    var hd=$("#codeHead");clear(hd);var left=h("div",{style:"display:flex;flex-wrap:wrap;gap:8px;align-items:center"},st(c.kind==="bob"?"bob":c.kind,null),h("span",{cls:"mono small",text:c.file+(c.lns?" · L"+c.lns.filter(Number).shift()+"–"+c.lns.filter(Number).pop()+" (lines omitted at …)":c.start?" · L"+c.start+"–"+(c.start+c.code.split("\n").length-1):"")}));
+    var copy=h("button",{cls:"btn sm",type:"button",text:"Copy"});copy.addEventListener("click",function(){copyText(c.code,copy)});
+    var right=h("div",{style:"display:flex;gap:8px"},c.url?h("a",{cls:"btn sm",href:c.url,target:"_blank",rel:"noopener",text:"Open source ↗"}):null,copy);hd.appendChild(left);hd.appendChild(right);
+    var p=$("#codePanel");clear(p);if(c.pseudo)p.appendChild(h("div",{cls:"pseudo-banner",text:"Pseudocode · proposed · not in the repository"}));p.appendChild(codeBlock(c));$("#codeNote").textContent=c.note}
+  sel(0);
+})();
+
+/* ---------- FILE EXPLORER ---------- */
+var AREAS={sim:"Simulator (prop/)",pre:"Preprocessing",py:"Pipeline scripts",gui:"GUI",field:"Field logging",ml:"ML demo",test:"Tests & build",wx:"Weather study",bob:"Bob branch",hdr:"Headers & support",concept:"Conceptual names"};
+function F(p,st0,area,lang,lines,purpose,inputs,trans,outputs,fns,url,snip){return {p:p,st:st0,area:area,lang:lang,lines:lines,purpose:purpose,inputs:inputs,trans:trans,outputs:outputs,fns:fns||[],url:url,snip:snip}}
+var FILES=[
+ F("prop/prop.c","impl","sim","C",580,"Simulator entry point. Reads topology and antenna pattern, builds the twin, runs the OpenMP best-server grid, writes heatmap.csv and optionally comparison.csv.",["topology.csv (headerless lon,lat,h,az,tilt,MHz,dBm,dBi)","antenna.pat (360 + 181 dB values)","aoi.wkt, buildings.csv, trees.csv, ground.tif","optional error-matrix.tif, --truth X,Y,RSS"],["Project lon/lat → EPSG:3857 (PROJ)","rss = P − diffraction_loss − (FSPL − antenna gain) per Tx; keep max","Features for best Tx only","Reflection heatmap call commented out (L570)"],["heatmap.csv: header + 33 columns, rss in dBm","comparison.csv: x,y,absolute_error_db"],[["project_coord","36-53"],["read_topology","61-91"],["read_pattern","97-120"],["antenna_gain","143-155"],["fspl / base_loss","157-198"],["gen_heatmap","204-373"],["gen_reflection_heatmap (dead)","375-473"],["truth_cmp","475-507"],["main","510-580"]],L+"prop/prop.c",CODE[5]),
+ F("prop/twin.c","impl","sim","C",621,"Digital twin: the AOI polygon, building and tree PlaneClusters in separate arrays, ground raster, and a 10 m tile index for fast LOS traversal.",["aoi.wkt","buildings.csv / trees.csv (shared \"WKT\",a,b,c,d schema)","ground.tif"],["Validate polygons and |c| > 1e-12; max_elev per cluster","Register footprints in tiles, sorted tallest-first","Amanatides-Woo tile traversal","surface_elevation: highest covering roof, else ground (trees ignored)"],["Twin struct consumed by prop and diffraction"],[["prepare_twin","35-107"],["plane_elevation","114-118"],["read_plane_clusters","122-173"],["line_indices","188-226"],["populate_tiles","324-361"],["read_dsm","373-419"],["ground_elevation","484-503"],["surface_elevation","590-621"]],L+"prop/twin.c"),
+ F("prop/diffraction.c","impl","sim","C",891,"Knife-edge diffraction: vertical and lateral edge profiles, convex-hull pruning, the Epstein-Peterson J(v) cascade, and the Fresnel/edge descriptors exported as features.",["Twin, Tx, receiver position"],["Edges above LOS appended (h > 0)","Upper convex hull keeps visible edges","loss = min(vertical, left, right)","Bullington equivalent edge → v; −10 when clear"],["diffraction loss (dB)","DiffractionParams: v_vert, v_horiz, first/last/dominant edges, counts"],[["append_intersections","88-119"],["append_lateral_intersections","158-199"],["tree_blocks_los","302-356"],["process_profile","445-476"],["hop_loss","486-500"],["profile_loss","508-556"],["diffraction_loss","578-616"],["diffraction_loss_dsm (unused)","667-685"],["fresnel_v / bullington_edge","687-768"],["diffraction_parameters","835-891"]],L+"prop/diffraction.c",CODE[6]),
+ F("prop/input_parameters.c","impl","sim","C",427,"Path descriptors: vertical angular separation and how much of the straight LOS passes through buildings, foliage and free space.",["Tx and Rx positions, twin footprints and planes"],["GEOS LOS × footprint intersections, clipped below the plane","Interval merge; buildings take overlap first","free = total − building − foliage (≥ 0)"],["building_distance, foliage_distance, free_space_distance, vertical_angular_separation"],[["vertical_angular_separation","25-34"],["path_material_distances","346-427"]],L+"prop/input_parameters.c"),
+ F("prop/error_matrix.c","impl","sim","C",219,"Loads the optional twin-error raster and summarises it along each Tx→Rx path.",["error-matrix.tif (mean absolute twin elevation error, m)"],["Inverse geotransform; Amanatides-Woo cell walk along the 2D path","Average and max of valid cells"],["average_dt_error, maximum_dt_error (NaN without raster)"],[["load (GDAL)","57-106"],["path_error_statistics","115-219"]],L+"prop/error_matrix.c"),
+ F("prop/reflection.c","impl","sim","C",725,"Ray-launch wall-path discovery with image-method validation (up to 3 bounces, 6 dB each). Compiled and linked, but its only heatmap caller is commented out.",["Twin walls, Tx, Rx"],["Image method and wall hit tests"],["Nothing reaches heatmap.csv; no reflection features"],[["ReflectionSet / paths","1-725"]],L+"prop/reflection.c"),
+ F("prop/prop.h · twin.h · diffraction.h","impl","hdr","C",282,"Core types: Result (the 33 export fields minus x,y), Tx with units, PlaneCluster/Tile/DSM/Twin with separate buildings[] and trees[], EdgeType {0 none, 1 building, 2 foliage} and DiffractionParams.",["n/a (headers)"],["Define units and enum codes used in the CSV"],["Shared structs for prop/*.c and tests"],[["prop.h","1-88","prop/prop.h"],["twin.h","1-99","prop/twin.h"],["diffraction.h EdgeType","12-13","prop/diffraction.h"]],L+"prop/prop.h"),
+ F("prop/Makefile · Makefile","impl","test","Make",76,"Build system. TARGET darwin (clang + Homebrew libomp), linux (gcc, gdal-config) or windows. `make test` builds, then runs tests/run_tests.py.",["Sources, GDAL/GEOS/PROJ/PDAL"],["Compile and link prop.o twin.o diffraction.o reflection.o input_parameters.o error_matrix.o"],["bin/prop, bin/preproc, bin/gprop"],[["Makefile","1-76"]],L+"Makefile"),
+ F("preproc/preproc.c","impl","pre","C",401,"Preprocessing executable: splits LiDAR points into building and remaining sets, clusters trees, segments roof planes, and writes the twin CSVs and optional error raster.",["lpc.laz","buildings.wkt (EPSG:3857)","ground.tif","--error-matrix [out.tif]"],["read_laz → read_footprints → read_dsm → assign_indices → cluster_trees → segment_planes","Plane footprints clipped to the building polygon","Trees exported as diamond-canopy facets"],["buildings.csv, trees.csv, out.laz, error-matrix.tif"],[["read_footprints","22-54"],["assign_indices","80-120"],["segment_planes","122-150"],["read_dsm","154-203"],["write_buildings","224-252"],["write_trees","254-300"],["main","302-401"]],L+"preproc/preproc.c"),
+ F("preproc/segmentation.c","impl","pre","C",536,"Roof-plane extraction (RANSAC seed, PCA refine, region growing, merge, outlier prune, concave hull) and 2-D Euclidean tree clustering.",["points[3], per-building index subsets"],["3-point RANSAC in 200-NN, ≥ 40 inliers within 0.15","Jacobi eigen normal, c ≥ 0.5","Merge if Δn ≤ 0.2 and Δd ≤ 0.1; 6-of-10 NN consensus","Trees: BFS radius 0.6, ≥ 50 pts"],["PlaneClusters {a,b,c,d, footprints}","TreeClusters {centroid, min_z, max_z, footprint}"],[["fit_plane","44-75"],["estimate_normal","99-130"],["refine_plane","134-164"],["get_plane","180-233"],["coincident_planes","245-269"],["prune_clusters","281-335"],["cluster_footprint","337-366"],["cluster_planes","368-400"],["euclidean_cluster","433-485"],["cluster_trees","487-519"]],L+"preproc/segmentation.c"),
+ F("preproc/data-structures.c","impl","pre","C",216,"An index-based k-d tree (kNN and radius search) and a binary search tree used as an integer set.",["points[3], index arrays"],["Median split per level; 2-D or 3-D","Branch-and-bound kNN"],["KDTree, BinTree"],[["kdtree_create","40-57"],["kdtree_knn","81-128"],["kdtree_radius","130-152"],["bintree_*","154-216"]],L+"preproc/data-structures.c"),
+ F("preproc/lazio.cc","impl","pre","C++",116,"PDAL LAS/LAZ I/O.",["LAZ path"],["Copy X,Y,Z only (no reprojection, no classification)"],["points[3]","out.laz with Classification = plane index"],[["read_laz","21-57"],["write_laz","65-116"]],L+"preproc/lazio.cc"),
+ F("preproc/error-matrix.c","impl","pre","C",197,"Optional geometry-fit error: per-point vertical |Δz| to the modelled roof or canopy, averaged into the ground-raster grid.",["points, plane clusters, tree clusters, DSM grid"],["min |predicted z − z| per point","Mean per raster cell; empty = −9999"],["error-matrix.tif (float64, DEFLATE)"],[["accumulate_buildings","48-78"],["accumulate_trees","80-104"],["write_error_matrix","106-197"]],L+"preproc/error-matrix.c"),
+ F("preproc/ply.c","impl","pre","C",282,"ASCII PLY mesh writers for extruded buildings and bicone trees. Compiled but not called by preproc main on this branch.",["Building/PlaneClusters + DSM; TreeClusters"],["Roof z from plane; walls to ground"],["PLY (only if called)"],[["create_building_mesh","32-87"],["create_tree_mesh","89-133"]],L+"preproc/ply.c"),
+ F("common/canopy.c","impl","pre","C",114,"Convex bipyramid (\"diamond\") tree crown shared by preproc and prop.",["convex footprint, min_z, max_z, centroid"],["Ring relative to centre; two faces per ring edge"],["Canopy faces; canopy_bounds at (x,y)"],[["make_face","13-30"],["canopy_init","32-75"],["canopy_bounds","77-92"]],L+"common/canopy.c"),
+ F("preproc/*.h · common/text.h","impl","hdr","C",161,"Plane, PlaneClusters, TreeClusters, Building and DSM structs, plus a shared bounded line reader (gprop_read_line) used for text input validation.",["n/a"],["Typed interfaces"],["Shared declarations"],[["segmentation.h","4-28","preproc/segmentation.h"],["preproc.h","4-22","preproc/preproc.h"],["common/text.h","1-35","common/text.h"]],L+"preproc/segmentation.h"),
+ F("bin/fetch.py","impl","py","Python",217,"Data acquisition: building footprints (OSM, plus Microsoft where they do not overlap) and USGS 3DEP LiDAR clipped to the AOI, a 1 m ground raster, and above-ground filtering.",["stdin AOI WKT (EPSG:4326)","OSM, Microsoft footprints, USGS EPT"],["Validate AOI; reproject footprints to 3857","Drop MS footprints intersecting OSM","PDAL: class 2 → ground.tif; hag_nn, keep HAG ≥ 2"],["buildings.wkt, lpc.laz, ground.tif"],[["latlon_to_tile","16-21"],["OSM footprints","38-58"],["MS dedupe","74-103"],["3DEP coverage","113-134"],["EPT download","136-159"],["ground raster","161-188"],["point filtering","190-213"]],L+"bin/fetch.py"),
+ F("bin/generate.py","impl","py","Python",56,"Transactional twin generation: stages fetch.py and preproc in a temp dir, and registers the twin only if every output exists.",["NAME, ./aoi.wkt, optional --error-matrix"],["Run fetch.py then preproc; verify outputs; delete intermediates"],["<NAME>/ with aoi.wkt, ground.tif, buildings.csv, trees.csv","index entry"],[["main","11-52"]],L+"bin/generate.py"),
+ F("bin/run.py","impl","py","Python",34,"Simulation orchestrator: runs bin/prop on a twin directory, then heatmap.py.",["twin dir, topology.csv, antenna.pat, optional --truth"],["Build the prop command (check=True)"],["heatmap.csv, comparison.csv, HeatmapN.kmz"],[["main","8-30"]],L+"bin/run.py"),
+ F("bin/heatmap.py","impl","py","Python",396,"Renders heatmap.csv as a Google Earth KMZ. It uses only columns 0-2.",["heatmap.csv","topology.csv"],["Gaussian-weighted mean grid (cell 0.8, sigma 5 cells)","Fixed turbo scale −120..−60 dBm","Lon/lat bounds back from 3857"],["HeatmapN.kmz (PNG overlay, legend, antenna arrows)"],[["clean_projected_xy","43-55"],["gaussian_mean_heatmap","67-109"],["build_kmz_with_overlays_and_antennas","126-268"],["main","282-396"]],L+"bin/heatmap.py"),
+ F("bin/viewer.py · bin/delete.py","impl","py","Python",62,"Support tools: plot building and tree footprints over a basemap, and safely delete a registered twin.",["twin dir; index"],["Validate the target is a registered direct child"],["Matplotlib plot; index rewritten"],[["viewer.py","1-35","bin/viewer.py"],["delete.py main","7-24","bin/delete.py"]],L+"bin/delete.py"),
+ F("gui/gui.c","impl","gui","C",363,"SDL3 application shell: buttons, prompts, twin tracker, and shelling out to generate.py and run.py.",["User clicks; pattern file dialog"],["save_aoi + run_script(generate.py)","save_topology + run_script(run.py)"],["aoi.wkt, topology.csv, subprocess runs"],[["run_script","20-41"],["generate_twin","43-46"],["run_simulation","48-51"]],L+"gui/gui.c"),
+ F("gui/map.c","impl","gui","C",832,"Slippy map (OSM tiles via libcurl), Nominatim search, AOI polygon drawing, and antenna placement with azimuth.",["Mouse, keyboard, tile server"],["Tile ↔ lon/lat maths; point_in_aoi","Up to 100 polygon points, 10 antennas"],["aoi.wkt (save_aoi)","topology.csv (save_topology)"],[["tile_coords","83-105"],["map_coords","119-139"],["save_aoi","475-494"],["handle_input_aoi","564-603"],["save_topology","642-664"],["map_search_location","782-825"]],L+"gui/map.c"),
+ F("gui/toolkit.c","impl","gui","C",335,"Minimal SDL widget kit: Tracker (twin list), Button and Prompt.",["SDL events"],["Render and handle input"],["Widget state"],[["create_tracker","71-97"],["render_button","207-243"],["handle_input_prompt","324-335"]],L+"gui/toolkit.c"),
+ F("bin/Drive_Test.py","impl","field","Python",432,"Field logger: polls an LTE router via SNMP at 1 Hz and pairs each sample with the latest serial NMEA fix (≤ 5 s old).",["SNMP v2c OIDs .1.3.6.1.4.1.2700…","serial NMEA GPS"],["Split per-antenna RSRP/RSRQ/SINR","Checksum, RMC/GGA, ddmm → decimal","Expire stale fixes"],["<timestamp>_snmp_gps_log.csv (rsrp0-3, pci, enb_id, lat, lon…)"],[["split_metric","88-102"],["current_gps_fix","128-134"],["nmea_checksum_ok","146-162"],["nmea_coord_to_decimal","165-181"],["parse_rmc/gga","184-288"],["gps_reader","295-328"],["main","335-428"]],L+"bin/Drive_Test.py"),
+ F("bin/snmp_func33.py","impl","field","Python",49,"Thin pysnmp asyncio wrapper used by Drive_Test.py.",["host, OIDs, community"],["get_cmd; raise on errors; cast int → float → str"],["{oid: value}"],[["cast","12-19"],["async_get","22-46"],["get","49-50"]],L+"bin/snmp_func33.py"),
+ F("examples/gprop_ml_demo.py","demo","ml","Python",271,"Six-model regression comparison on synthetic in-memory data. It reads no gprop files.",["None from disk: 240 rows from uniform ranges, seed 42"],["Made-up rss formula + N(0, 0.5) noise","train_test_split 192/48; MinMax [0.25, 0.75] fit on train","NN, XGB, LGBM, GBR, RF, LinearSVR + training-mean baseline"],["Console table (MAE, RMSE, R², bias, P90, timings), per-row records, two figures"],[["feature_cols + target","33-59"],["train","62-190"],["regression_metrics","193-202"],["print_report","205-233"],["plot_report","235-264"]],L+"examples/gprop_ml_demo.py",CODE[2]),
+ F("tests/test_ml_demo.py","demo","ml","Python",103,"Runs the demo headless and checks the 192/48 disjoint split, baseline mean, report labels, the per-row output and both figures. Skips if dependencies are missing. Untracked locally.",["the demo module"],["runpy + patched plt.show"],["unittest assertions"],[["test_split_and_baseline","32-40"],["test_both_figures_render","81-89"]],null),
+ F("tests/run_tests.py","impl","test","Python",58,"Test driver: compiles the C tests against prop/preproc objects, then runs Python unittest discovery.",["C tests, Python tests"],["Compile and run"],["Pass/fail"],[["run_tests","1-58"]],L+"tests/run_tests.py"),
+ F("tests/test_plane_clusters.c","impl","test","C",93,"Checks that the tree plane schema loads into separate arrays, that material distances are correct (bd=2, fd=1, fs=7), that the dominant edge type follows the material, and that malformed tree rows are rejected.",["fixtures"],["Assertions"],["Pass/fail"],[["main","1-93"]],L+"tests/test_plane_clusters.c"),
+ F("tests/test_models.c · test_profiles.c","impl","test","C",46,"Pins FSPL(1 m), FSPL(0) == FSPL(1), the log-distance/alpha-beta identities, antenna-gain clamping, and profile behaviour.",["constants"],["Assertions"],["Pass/fail"],[["test_models","1-16","tests/test_models.c"],["test_profiles","1-30","tests/test_profiles.c"]],L+"tests/test_models.c"),
+ F("prop/tests/test_diffraction_parameters.c","impl","test","C",178,"Unit tests for the Fresnel sentinel, edge stats and lateral profiles, plus test_input_parameters.c for the material split.",["synthetic twins"],["Assertions"],["Pass/fail"],[["main","1-178"]],L+"prop/tests/test_diffraction_parameters.c"),
+ F("tests/test_pipeline.py","impl","test","Python",186,"End-to-end pipeline tests: preprocessing, simulation and truth comparison, malformed inputs, multi-Tx comparison, KMZ validity, and safe orchestration on failure.",["GPROP_FIXTURE"],["subprocess runs in temp dirs"],["Pass/fail"],[["test_preprocessing_simulation_and_optional_truth","57-78"],["test_kmz_contains_first_antenna_and_valid_overlay","108-119"]],L+"tests/test_pipeline.py"),
+ F("experiment.py","hist","wx","Python",null,"Buffalo neural-network runner: fixed temporal file names, feature versions 5/7/8, per-sensor zero_mean, and five repeated fits on identical arrays.",["data_processed/*.parquet (Buffalo train/val/test)"],["zero_mean on train; apply train means to val/test","MinMax [0.25, 0.75] + one-hot, fit on train"],["W&B runs, model weights"],[["file constants","21-24"],["get_feature_columns / zero_mean","141-163"],["calibration","195-221"],["repeat loop","250-259"]],W+"experiment.py",CODE[1]),
+ F("trainer.py","hist","wx","Python",null,"MLP training with SGD and MSE, batch 64, 100 epochs. Validation and test are scored inside the loop, early stopping is commented out, and sensor means are added back for the dB tables.",["scaled arrays, sensor_means"],["Train; inverse-scale; per-serial MAE"],["wandb logs, model_weights.pkl"],[["make / make_loader","125-145"],["validate + test in loop","185-205"],["final MAE tables","331-355"]],W+"trainer.py"),
+ F("preprocessing_Buffalo.py · _Elmira.py","hist","wx","Python",null,"Prepare KPI and weather Parquet: parse datetimes, rename KPIs, trim per-sensor 1/99% quantiles (optional), drop NaN columns, then inner-join on datetime only.",["KPI CSV, weather CSV"],["Outlier trim before slicing","Exact datetime join; coordinates not used as keys"],["data_processed/<name>_from_…_to_….parquet"],[["Buffalo remove_outliers","77-89","preprocessing_scripts/preprocessing_Buffalo.py"],["Buffalo CLI order","150-173","preprocessing_scripts/preprocessing_Buffalo.py"],["Buffalo join + save","180-192","preprocessing_scripts/preprocessing_Buffalo.py"],["Elmira remove_outliers","77-89","preprocessing_scripts/preprocessing_Elmira.py"],["Elmira CLI order","150-173","preprocessing_scripts/preprocessing_Elmira.py"],["Elmira join + save","180-192","preprocessing_scripts/preprocessing_Elmira.py"]],W+"preprocessing_scripts/preprocessing_Buffalo.py"),
+ F("elmira_evaluation.py","hist","wx","Python",null,"Trains RF, XGB, LGBM and LinearSVR on Buffalo and evaluates on Elmira, using Elmira's own label means for centering. Prints fixed NN and Buffalo comparator literals.",["Buffalo train Parquet, Elmira Parquet, raw KPI CSV (sensor_distance)"],["Buffalo scalers reused; NaNs filled with Buffalo means","XGB random 10% / LGBM last 10k rows early stopping"],["Printed Elmira MAEs (overall and per sensor)"],[["features","20-42"],["calibration","134-158"],["XGBoost","174-193"],["summary literals","247-257"]],WF+"elmira_evaluation.py"),
+ F("save_fold_predictions.py","hist","wx","Python",null,"Expanding Buffalo training windows, each tested against the same Buffalo and Elmira sets. Declared validation files are never loaded, so this is not cross-validation.",["5 window train files, test file, Elmira file"],["zero_mean per window; Elmira means from Elmira labels"],["Up to 40 CSVs: datetime, serial, true/pred dBm, abs error"],[["FOLDS","15-39"],["make_output_df","118-136"],["loop","159-215"]],WF+"save_fold_predictions.py"),
+ F("prop.c (bob-restructure)","bob","bob","C",null,"Bob's flat-layout simulator. gen_model_input_data reads input_data.csv, simulates at the measured points, and writes a headerless 31-column heatmap.csv whose column 3 is measured − predicted in dB.",["topology, pattern, twin files, input_data.csv (x,y,rss; EPSG:3857, headerless)"],["Best-server RSS at each measured point","results.rss = true_rss − predicted (L427)","gen_heatmap and truth_cmp commented out; always returns 0"],["heatmap.csv: no header, 31 cols, residual dB, rows = measured points"],[["read_comparison_dataset","357-388"],["gen_model_input_data","389-522"],["main","601-651"]],B+"prop.c",CODE[3]),
+ F("twin.c · twin.h (bob-restructure)","bob","bob","C",null,"Unified typed Obstruction {type, footprint, a, b, c, d, max_elev} in one objects[] array. The audit found that read_objects resets the array per file, so loading trees.csv discards buildings. GEOSContains has its arguments reversed in surface_elevation.",["buildings.csv, trees.csv"],["Single loader per file"],["Twin with objects[]"],[["read_objects","97-150","twin.c"],["init","366-388","twin.c"],["twin.h","1-95","twin.h"]],B+"twin.c"),
+ F("segmentation.c · twin-error.c (bob)","bob","bob","C",null,"Bob's segmentation: different RANSAC constants, recursive kNN flood-fill trees, and make_tree_planes, where convert_tree never sets points[2]. twin-error.c writes per-point |z − surface| into LAS Intensity.",["points, clusters, LPC"],["Tree triangle fan; per-point error"],["trees.csv, buildings.csv, .ply meshes, error.laz"],[["constants","11-46"],["convert_tree / make_tree_planes","590-655"],["twin-error calculate_error","31-42","twin-error.c"]],B+"segmentation.c")
+];
+// conceptual cards
+CONCEPT.forEach(function(c){FILES.push(F(c[0],"prop","concept","—",null,"Not a real file. It is a conceptual stage name. Where the work actually lives: "+c[1],["see real equivalents"],[c[2]==="gap"?"Missing: must be built (see proposed join/correction)":"Partially covered by the real files listed"],["n/a"],[],null))});
+
+(function explorer(){
+  var q=$("#xq"),grid=$("#xGrid"),sF="all",aF="all",open={};
+  var SL=[["all","All"],["impl","Implemented"],["bob","Bob branch"],["demo","Synthetic demo"],["hist","Historical"],["prop","Proposed / conceptual"]];
+  SL.forEach(function(o){var b=h("button",{cls:"fbtn",type:"button","aria-pressed":o[0]==="all"?"true":"false",text:o[1]});b.addEventListener("click",function(){sF=o[0];pressGroup($("#xStatus"),b);render()});$("#xStatus").appendChild(b)});
+  [["all","All areas"]].concat(Object.keys(AREAS).map(function(k){return [k,AREAS[k]]})).forEach(function(o){var b=h("button",{cls:"fbtn",type:"button","aria-pressed":o[0]==="all"?"true":"false",text:o[1]});b.addEventListener("click",function(){aF=o[0];pressGroup($("#xArea"),b);render()});$("#xArea").appendChild(b)});
+  function hay(f){return [f.p,f.purpose,f.inputs.join(" "),f.trans.join(" "),f.outputs.join(" "),f.fns.map(function(x){return x[0]}).join(" "),AREAS[f.area],f.lang].join(" ").toLowerCase()}
+  FILES.forEach(function(f){f._h=hay(f)});
+  function fnUrl(f,fn){if(!f.url)return null;var base=f.url.split("#")[0];if(!/blob\//.test(base))return null;if(fn[2]){var m=base.match(/^(.*\/blob\/[^\/]+\/)/);if(m)base=m[1]+fn[2]}var r=fn[1].split("-");return base+"#L"+r[0]+(r[1]?"-L"+r[1]:"")}
+  function list(title,arr){return h("div",null,h("h4",{text:title}),h("ul",null,arr.map(function(x){return h("li",{text:x})})))}
+  function card(f,i){var isOpen=!!open[f.p],id="xc"+i;
+    var head=h("button",{cls:"card-h",type:"button","aria-expanded":isOpen?"true":"false","aria-controls":id},
+      h("div",{cls:"card-path",text:f.p}),
+      h("div",{cls:"card-meta"},st(f.st,f.st==="prop"&&f.area==="concept"?"Not a file":null),h("span",{cls:"chip",text:AREAS[f.area]}),h("span",{cls:"chip",text:f.lang+(f.lines?" · "+f.lines+" lines":"")})),
+      h("p",{cls:"card-p",text:f.purpose}));
+    head.addEventListener("click",function(){open[f.p]=!open[f.p];render();var nb=document.querySelector('[aria-controls="'+id+'"]');if(nb)nb.focus()});
+    var c=h("article",{cls:"card"+(isOpen?" open":"")+(f.st==="prop"?" prop":"")},head);
+    if(isOpen){var body=h("div",{cls:"card-b",id:id},h("div",{cls:"cols three"},list("Inputs",f.inputs),list("Transformations",f.trans),list("Outputs",f.outputs)));
+      if(f.fns.length){body.appendChild(h("h4",{text:"Key functions · line ranges"}));var fl=h("div");f.fns.forEach(function(fn){var u=fnUrl(f,fn);fl.appendChild(u?h("a",{cls:"chip",href:u,target:"_blank",rel:"noopener",text:fn[0]+" L"+fn[1]+" ↗"}):h("span",{cls:"chip",text:fn[0]+" L"+fn[1]}))});body.appendChild(fl)}
+      if(f.snip){body.appendChild(h("h4",{text:"Source excerpt"+(f.snip.pseudo?" (pseudocode)":"")}));body.appendChild(codeBlock(f.snip));var cp=h("button",{cls:"btn sm",type:"button",text:"Copy",style:"margin-top:8px"});cp.addEventListener("click",function(){copyText(f.snip.code,cp)});body.appendChild(cp)}
+      var links=h("div",{style:"margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"});
+      if(f.url)links.appendChild(h("a",{cls:"btn sm",href:f.url,target:"_blank",rel:"noopener",text:"Open on GitHub ↗"}));
+      else if(f.area!=="concept")links.appendChild(h("span",{cls:"small faint",text:"Untracked local file, so there is no GitHub link."}));
+      if(f.p.indexOf("gprop_ml_demo")>=0)links.appendChild(h("span",{cls:"small faint",text:"The working copy has uncommitted edits, so the link shows base d5b621c."}));
+      body.appendChild(links);c.appendChild(body)}
+    return c}
+  function render(){var term=q.value.trim().toLowerCase(),terms=term?term.split(/\s+/):[],n=0;clear(grid);
+    FILES.forEach(function(f,i){if(sF!=="all"&&f.st!==sF)return;if(aF!=="all"&&f.area!==aF)return;if(terms.some(function(t){return f._h.indexOf(t)<0}))return;n++;grid.appendChild(card(f,i))});
+    if(!n)grid.appendChild(h("p",{cls:"muted",text:"No files match. Try another term or clear the filters."}));
+    $("#xCount").textContent=n+" of "+FILES.length+" entries shown · "+FILES.filter(function(f){return f.area!=="concept"}).length+" real source files or groups"}
+  q.addEventListener("input",render);render();
+})();
+
+initReveal();onScroll();
+/* ---------- private gprop links: lock marker + copyable commit:path:lines ---------- */
+(function privLinks(){
+  function ref(u){var m=u.match(/github\.com\/WN4SS\/gprop\/(?:blob|tree)\/([0-9a-f]{7,40})\/?([^#]*)(?:#L(\d+)(?:-L(\d+))?)?/);if(!m)return null;
+    return m[1].slice(0,7)+(m[2]?":"+m[2]:"")+(m[3]?":"+m[3]+(m[4]?"-"+m[4]:""):"")}
+  function deco(a){if(a.dataset.priv)return;var href=a.getAttribute("href")||"";if(!/github\.com\/WN4SS\/gprop(\/|$)/.test(href))return;a.dataset.priv="1";a.classList.add("priv");
+    var r=ref(href)||"WN4SS/gprop";a.title="Needs access to the WN4SS/gprop repository · "+r;
+    a.setAttribute("aria-label",(a.textContent||"").replace(/↗/g,"").trim()+" (needs WN4SS/gprop repository access)");
+    if(a.classList.contains("btn")||!ref(href))return;
+    var b=document.createElement("button");b.type="button";b.className="refcopy";b.textContent="ref";b.setAttribute("aria-label","Copy reference "+r);b.title="Copy "+r;
+    b.addEventListener("click",function(e){e.preventDefault();copyText(r,b)});a.insertAdjacentElement("afterend",b)}
+  function scan(root){(root.querySelectorAll?root:document).querySelectorAll("a[href*='github.com/WN4SS/gprop']").forEach(deco);if(root.matches&&root.matches("a[href*='github.com/WN4SS/gprop']"))deco(root)}
+  scan(document);
+  if(window.MutationObserver)new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n)})})}).observe(document.body,{childList:true,subtree:true});
+})();
+})();
+</script>
+</body>
+</html>
