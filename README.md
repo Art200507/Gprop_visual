@@ -1,6 +1,6 @@
 # gprop + preprop — Code Visual
 
-A self-contained interactive code explainer for Prof. Malandra’s lab at the University at Buffalo. Includes 15 walkthrough sections and a 49-entry source-file explorer covering preprocessing, RF simulation, the six-model synthetic ML demo, historical weather-model results, and proposed residual correction.
+A self-contained interactive code explainer for Prof. Malandra’s lab at the University at Buffalo. Includes 16 walkthrough sections and a 49-entry source-file explorer covering preprocessing, RF simulation, the six-model synthetic ML demo, historical weather-model results, and proposed residual correction.
 
 ## Deploy to Vercel
 
@@ -39,3 +39,13 @@ The page separates implemented code, the synthetic demo, historical weather-stud
 ## Review performed
 
 The page was reviewed against the source code and checked in Chrome at desktop, 390px and 360px widths. Review included interactive controls, reduced motion, keyboard navigation, mobile text clipping, HTML download/reopen behaviour, and scientific/source-reference corrections. Safari, Firefox, physical devices, and real screen-reader testing remain unverified.
+
+## Script Walkthroughs
+
+Section 14 sits between Interactive Code and Files Explorer. It provides interactive steppers for all 15 unique Python scripts reviewed across the latest fetched gprop master and local feature snapshot: 23 revision variants, 153 logical stages, and 1,837 exact displayed source lines.
+
+Select a script and revision, use Prev/Next or click a flow node, and compare Code, Data, and Plain English panels. The active source line is yellow, completed stages are green, and data states are explicitly illustrative rather than live execution. Source hashes, real line numbers, conditional paths, and local-only revisions are disclosed.
+
+The latest source master reviewed is `60cf87b3e308cd608cc4048c8dd957d316b84eac`; the feature snapshot is based on `d5b621c9e360b81e5beff37e9e8d314a17c0b42c`, with local ML reporting changes. These are separate revisions, not a merged runtime. All 9 master Python files and 14 working-copy Python files were read.
+
+The updated section passed 44 browser checks covering all steps, source fidelity, desktop/mobile layout, keyboard focus, direct jumps, boundary controls, search escaping, and the downloaded HTML reopening.
