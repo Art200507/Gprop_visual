@@ -1,6 +1,6 @@
 # gprop + preprop — Code Visual
 
-A self-contained interactive code explainer for gprop, the RF propagation simulator from the UB Malandra Lab, and its preprocessing pipeline. It has 14 sections and a 43-entry source-file explorer covering LiDAR preprocessing, the native simulation, the `heatmap.csv` export, the field logger, Bob's residual-target generator, the six-model synthetic ML demo, and the proposed measured-minus-simulated correction workflow.
+A self-contained interactive code explainer for gprop and its preprocessing pipeline. Its 14 sections include a Data Theater covering 64 Python, C and C++ files across 103 source snapshots, with 482 source-backed stages and a full-source reader. It illustrates LiDAR preprocessing, the native simulation, heatmap export, field logging and the synthetic ML correction demo.
 
 ## Deploy to Vercel
 
@@ -44,14 +44,14 @@ Then open `http://localhost:8080`. CSS, JavaScript, diagrams, charts, and fonts 
 
 Source provenance is given as copyable `commit:path:lines` references into the gprop repository (for example `d5b621c:prop/prop.c:266-279`). The page has no hosted repository links. To open a reference, run `git show <commit>:<path>` in a gprop checkout.
 
-## Script Walkthroughs
+## Data Theater
 
-Section 12 sits between Interactive Code and Files Explorer. It provides interactive steppers for all 15 unique Python scripts reviewed across gprop master and the local feature snapshot: 23 revision variants, 153 logical stages, and 1,837 exact displayed source lines.
+The walkthrough between Interactive Code and Files Explorer covers 64 Python, C and C++ files across 103 snapshots. Search by file, function or stage, or filter by language and area. The featured walkthroughs open source-backed stages for crown planes, ray materials, heatmap packaging, field logging and the synthetic ML demo.
 
-Select a script and revision, use Prev/Next or click a flow node, and compare the Code, Data and Plain English panels. The active source line is yellow, completed stages are green, and data states are explicitly illustrative rather than live execution. Each stage shows its snapshot SHA-256, real line numbers and a copyable commit reference. Local uncommitted snapshots show their base commit instead.
+Choose a stage from the rail or use Prev and Next. Play advances through the file, Replay repeats the current transformation, and the scrubber examines a frame within the stage. Pause freezes the frame. Use Copy link to share the selected file, revision, stage and view. Open the Ray & Material Lab in the working prop/input_parameters.c walkthrough to explore footprint intersection, upper-plane clipping, merged intervals and building-over-foliage priority. Header contracts show declarations, types and memory relationships without playback.
 
-The master revision reviewed is `60cf87b3e308cd608cc4048c8dd957d316b84eac`. The feature snapshot is based on `d5b621c9e360b81e5beff37e9e8d314a17c0b42c`, with local ML reporting changes. These are separate revisions, not a merged runtime.
+Full source preserves 19,279 original line positions across all variants and marks 24 withheld lines in place. Click a mapped line to jump to its stage, or use the function index to inspect supporting code. Each SHA-256 identifies the original unredacted snapshot. The HTML download includes the walkthroughs, published source and Ray & Material Lab for offline use.
 
-## Review performed
+The master revision is 60cf87b3e308cd608cc4048c8dd957d316b84eac. The feature snapshot is based on d5b621c9e360b81e5beff37e9e8d314a17c0b42c and includes local ML reporting snapshots. Native files default to the feature revision when available. Python files default to master when available.
 
-The page was checked in Chrome at desktop width and in 390px and 360px viewports. The checks covered every interactive control, all walkthrough steps, keyboard navigation, the no-JavaScript fallback, the HTML download, and source fidelity against the reviewed snapshots. Safari, Firefox, physical devices, and real screen-reader testing remain unverified.
+The active RF path uses free-space loss and knife-edge diffraction. Reflection and terrain-only diffraction appear as library paths outside the main simulation. Geometry error is shown in metres, RF residuals in dB and RSS in dBm. Example states use synthetic inputs and browser illustrations. They report no gprop execution, model fitting or measured performance.
