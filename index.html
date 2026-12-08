@@ -567,22 +567,34 @@ footer{margin-top:var(--sec);border-top:1px solid var(--hair);padding:48px 0 80p
 .dt-ray-ref{color:var(--cyan);font:10px var(--mono);overflow-wrap:anywhere}
 .dt-ray-note{border-left:3px solid var(--amber);padding:8px 11px;color:var(--ivory-faint);font-size:12px}
 @media(max-width:760px){.dt-ray-grid{grid-template-columns:1fr}.dt-ray-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.dt-ray-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dt-ray-control{grid-template-columns:90px 1fr 42px}.dt-ray-visual svg{min-height:190px}}
-div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
-#explainer{padding-top:var(--sec)}
-#explainer .sec-head{grid-template-columns:minmax(0,1fr);margin-bottom:26px}
-#explainer .sec-head>.num{display:none}
+div.sec.chapter{padding:clamp(28px,4vh,48px) 0 0;scroll-margin-top:72px}
+.group .sec-head{grid-template-columns:minmax(0,1fr);margin-bottom:22px}
+.group .sec-head>.num{display:none}
+.group .sec-head h3{font:500 clamp(25px,3.5vw,46px)/1.08 var(--display);letter-spacing:-.015em;margin:8px 0 12px}
+.group .sec-head h3 em{font-style:italic;color:var(--cyan)}
+.group .sec-head h3 em.a{color:var(--amber)}
+.group .sec-head h3 em.v{color:var(--violet)}
+.group .sec-head h3 em.r{color:var(--rose)}
+.group-head{max-width:1240px;margin:0 auto 8px;padding:0 var(--gut);display:flex;align-items:center;gap:14px}
+.group-head .group-num{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--hair-2);border-radius:50%;font:600 11px var(--mono);color:var(--cyan)}
+.group-head h2{font-size:clamp(26px,3.4vw,44px);line-height:1.1;margin:0}
 .chapter-anchor{scroll-margin-top:72px}
 </style>
 </head>
 <body class="no-js">
 <a class="skip" href="#main">Skip to content</a>
-<a class="skip" href="#explainer">Skip to the gprop explainer</a>
+
 
 <header class="nav" role="banner">
   <div class="nav-in">
     <a class="brand" href="#top">gprop <b>+</b> preprop</a>
     <nav class="navlinks" aria-label="Primary navigation" id="navlinks">
-      <a href="#explainer"><span>01</span>Explainer</a>
+      <a href="#overview"><span>01</span>Overview</a>
+      <a href="#preprocessing"><span>02</span>Preprocess</a>
+      <a href="#simulation"><span>03</span>Simulate</a>
+      <a href="#measurements"><span>04</span>Measurements</a>
+      <a href="#correction"><span>05</span>ML &amp; maps</a>
+      <a href="#source"><span>06</span>Source</a>
     </nav>
     <button class="btn sm" type="button" data-download aria-label="Download this page as HTML"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12"/></svg><span class="lbl">HTML</span></button>
   </div>
@@ -630,9 +642,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 01 PIPELINE -->
-<section class="sec" id="explainer" aria-labelledby="h-pipeline"><div id="pipeline" class="chapter-anchor"></div>
+<section class="sec group" id="overview" aria-labelledby="group-overview"><div class="group-head"><span class="group-num">01</span><h2 id="group-overview">Overview &amp; data sources</h2></div><div id="pipeline" class="chapter-anchor"></div>
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">01</div><div><div class="eyebrow">The big picture</div><h2 id="h-pipe">Two rivers: a <em>physics</em> twin and the <em class="a">measurements</em> that test it.</h2><p class="lede">The top lane is implemented end to end. The bottom lane mixes real field logging, Bob's residual generator, a synthetic demo and proposed glue. Click any stage to jump to it.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">01</div><div><div class="eyebrow">The big picture</div><h3 id="h-pipe">Two rivers: a <em>physics</em> twin and the <em class="a">measurements</em> that test it.</h3><p class="lede">The top lane is implemented end to end. The bottom lane mixes real field logging, Bob's residual generator, a synthetic demo and proposed glue. Click any stage to jump to it.</p></div></div>
   <div class="lanes">
     <div class="lane rv"><div class="lane-t">Lane A · twin → simulation → map <span class="st st-impl" style="margin-left:8px">implemented</span></div>
       <ol class="flow">
@@ -663,7 +675,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 02 DATA -->
 <div class="sec chapter" id="data">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">02</div><div><div class="eyebrow">Data sources &amp; schema</div><h2 id="h-data">33 columns are <em>not</em> 33 features.</h2><p class="lede"><span class="mono">prop</span> writes one row per 5&nbsp;m cell inside the AOI. Each row holds 2 position keys, 1 simulated RSS, 2 twin-quality diagnostics and 28 path descriptors, all computed for the strongest transmitter only.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">02</div><div><div class="eyebrow">Data sources &amp; schema</div><h3 id="h-data">33 columns are <em>not</em> 33 features.</h3><p class="lede"><span class="mono">prop</span> writes one row per 5&nbsp;m cell inside the AOI. Each row holds 2 position keys, 1 simulated RSS, 2 twin-quality diagnostics and 28 path descriptors, all computed for the strongest transmitter only.</p></div></div>
 
   <div class="cols wide">
     <div class="panel rv">
@@ -704,9 +716,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 03 PREPROC -->
-<div class="sec chapter" id="preproc">
+</section><section class="sec group" id="preprocessing" aria-labelledby="group-preprocessing"><div class="group-head"><span class="group-num">02</span><h2 id="group-preprocessing">Preprocessing</h2></div><div class="sec chapter" id="preproc">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">03</div><div><div class="eyebrow">Preprocessing deep dive</div><h2 id="h-pre">From a point cloud to <em>roof planes</em> and tree-crown planes.</h2><p class="lede">“preprop” here means the real <span class="mono">bin/fetch.py</span> → <span class="mono">preproc/</span> chain. Each step below cites the function that does it.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">03</div><div><div class="eyebrow">Preprocessing deep dive</div><h3 id="h-pre">From a point cloud to <em>roof planes</em> and tree-crown planes.</h3><p class="lede">“preprop” here means the real <span class="mono">bin/fetch.py</span> → <span class="mono">preproc/</span> chain. Each step below cites the function that does it.</p></div></div>
   <div class="cols wide">
     <ol class="steps rv" id="preSteps"></ol>
     <noscript><p class="small muted">preproc/preproc.c main: read_laz → read_footprints / assign_indices → cluster_trees (Euclidean clustering on the remaining points) → segment_planes (RANSAC plane fitting, merge, prune) → write out.laz, buildings.csv, trees.csv and optional error-matrix.tif.</p></noscript>
@@ -729,9 +741,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 04 SIM -->
-<div class="sec chapter" id="sim">
+</section><section class="sec group" id="simulation" aria-labelledby="group-simulation"><div class="group-head"><span class="group-num">03</span><h2 id="group-simulation">Propagation simulation</h2></div><div class="sec chapter" id="sim">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">04</div><div><div class="eyebrow">Native simulation stages</div><h2 id="h-sim">How one cell gets its <em>number</em>.</h2><p class="lede"><span class="mono">gen_heatmap</span> masks the AOI on a 5&nbsp;m grid and runs an OpenMP loop. For every cell it tries every transmitter and keeps the strongest, then computes features for that transmitter only.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">04</div><div><div class="eyebrow">Native simulation stages</div><h3 id="h-sim">How one cell gets its <em>number</em>.</h3><p class="lede"><span class="mono">gen_heatmap</span> masks the AOI on a 5&nbsp;m grid and runs an OpenMP loop. For every cell it tries every transmitter and keeps the strongest, then computes features for that transmitter only.</p></div></div>
   <div class="cols two">
     <ol class="steps rv" id="simSteps"></ol>
     <noscript><p class="small muted">prop/prop.c gen_heatmap: load the twin; mask the AOI on a 5 m grid with receivers 2 m above ground; for every transmitter compute rss = P − diffraction_loss − (FSPL − antenna gain); keep the strongest (prop.c:266-279); compute features for that transmitter only; write heatmap.csv. bin/heatmap.py then uses columns 1-3 to make a KMZ.</p></noscript>
@@ -765,9 +777,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 05 JOIN -->
-<div class="sec chapter" id="join">
+</section><section class="sec group" id="measurements" aria-labelledby="group-measurements"><div class="group-head"><span class="group-num">04</span><h2 id="group-measurements">Measurements &amp; residuals</h2></div><div class="sec chapter" id="join">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">05</div><div><div class="eyebrow">Sensor → grid join · <span style="color:var(--rose)">proposed</span></div><h2 id="h-join">Snapping measurements onto the <em class="r">simulated grid</em>.</h2><p class="lede">No implemented sensor-to-grid join exists today. Bob's branch reads an already-projected <span class="mono">input_data.csv</span>, and local <span class="mono">--truth</span> expects headerless EPSG:3857 X,Y,RSS. Drag the slider to see the proposed steps.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">05</div><div><div class="eyebrow">Sensor → grid join · <span style="color:var(--rose)">proposed</span></div><h3 id="h-join">Snapping measurements onto the <em class="r">simulated grid</em>.</h3><p class="lede">No implemented sensor-to-grid join exists today. Bob's branch reads an already-projected <span class="mono">input_data.csv</span>, and local <span class="mono">--truth</span> expects headerless EPSG:3857 X,Y,RSS. Drag the slider to see the proposed steps.</p></div></div>
   <div class="cols wide">
     <div class="panel prop rv">
       <figure class="fig"><svg id="joinSvg" viewBox="0 0 560 340" role="img" aria-label="Drive-test points snapping to 5 metre grid cells"></svg></figure>
@@ -787,7 +799,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 06 RESIDUAL -->
 <div class="sec chapter" id="residual">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">06</div><div><div class="eyebrow">Residual target</div><h2 id="h-res">The model should learn what the <em>physics</em> missed.</h2><p class="lede">The residual is the measurement minus the simulation at the same point. It is a difference in dB, not an absolute power. Bob's branch already computes it at measured points. The local branch only exports unsigned error.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">06</div><div><div class="eyebrow">Residual target</div><h3 id="h-res">The model should learn what the <em>physics</em> missed.</h3><p class="lede">The residual is the measurement minus the simulation at the same point. It is a difference in dB, not an absolute power. Bob's branch already computes it at measured points. The local branch only exports unsigned error.</p></div></div>
   <div class="cols two">
     <div class="panel rv">
       <div class="panel-top"><h3 style="margin:0">Arithmetic, live</h3><span class="mono small faint">illustrative values</span></div>
@@ -809,7 +821,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 07 SPLITS -->
 <div class="sec chapter" id="splits">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">07</div><div><div class="eyebrow">Location-aware splits</div><h2 id="h-spl">Where the test set lives <em>matters</em>.</h2><p class="lede">A random holdout scatters test points among training neighbours, so spatially correlated signal leaks between them. Compare what each piece of work actually does.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">07</div><div><div class="eyebrow">Location-aware splits</div><h3 id="h-spl">Where the test set lives <em>matters</em>.</h3><p class="lede">A random holdout scatters test points among training neighbours, so spatially correlated signal leaks between them. Compare what each piece of work actually does.</p></div></div>
   <div class="panel rv">
     <div class="panel-top"><div class="seg" role="group" aria-label="Split strategy" id="spSeg">
       <button type="button" data-m="random" aria-pressed="true">Demo · random 192/48</button>
@@ -824,9 +836,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 08 MODELS -->
-<div class="sec chapter" id="models">
+</section><section class="sec group" id="correction" aria-labelledby="group-correction"><div class="group-head"><span class="group-num">05</span><h2 id="group-correction">ML correction &amp; heatmaps</h2></div><div class="sec chapter" id="models">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">08</div><div><div class="eyebrow">Six-model training · <span style="color:var(--violet)">synthetic demo</span></div><h2 id="h-mod">Six learners, one <em class="v">made-up</em> target.</h2><p class="lede"><span class="mono">gprop_ml_demo.py</span> draws 240 rows of six features from uniform ranges (seed 42), builds <span class="mono">rss</span> from an invented formula plus 0.5 dB noise, and splits once into 192 train / 48 test. Features and target are min-max scaled to [0.25, 0.75] on the training rows only. Its six inputs share names with 6 of the 28 path descriptors in <span class="mono">heatmap.csv</span>, but the demo never reads that file.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">08</div><div><div class="eyebrow">Six-model training · <span style="color:var(--violet)">synthetic demo</span></div><h3 id="h-mod">Six learners, one <em class="v">made-up</em> target.</h3><p class="lede"><span class="mono">gprop_ml_demo.py</span> draws 240 rows of six features from uniform ranges (seed 42), builds <span class="mono">rss</span> from an invented formula plus 0.5 dB noise, and splits once into 192 train / 48 test. Features and target are min-max scaled to [0.25, 0.75] on the training rows only. Its six inputs share names with 6 of the 28 path descriptors in <span class="mono">heatmap.csv</span>, but the demo never reads that file.</p></div></div>
   <div class="panel demo rv">
     <div class="panel-top"><span class="st st-demo">explanatory animation · not live training</span><button class="btn sm" type="button" id="mPlay">▶ Replay training</button></div>
     <div class="mgrid" id="mGrid"></div>
@@ -839,7 +851,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 09 RESULTS -->
 <div class="sec chapter" id="results">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">09</div><div><div class="eyebrow">Results · <span style="color:var(--rose)">awaiting verified runs</span></div><h2 id="h-resu">No correction scores <em class="r">verified here</em>.</h2><p class="lede">The reviewed source branches contain the demo and residual-target generation code, but the inspected artifacts do not establish real-data correction scores. This page leaves values unavailable until a run can be verified with its commit, data and split.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">09</div><div><div class="eyebrow">Results · <span style="color:var(--rose)">awaiting verified runs</span></div><h3 id="h-resu">No correction scores <em class="r">verified here</em>.</h3><p class="lede">The reviewed source branches contain the demo and residual-target generation code, but the inspected artifacts do not establish real-data correction scores. This page leaves values unavailable until a run can be verified with its commit, data and split.</p></div></div>
   <div class="cols wide">
     <div class="panel rv">
       <div class="panel-top"><h3 style="margin:0">Six models · result status</h3><span class="st st-prop">no verified metrics</span></div>
@@ -883,7 +895,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 10 HEATMAP -->
 <div class="sec chapter" id="heatmap">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">10</div><div><div class="eyebrow">Corrected signal map · <span style="color:var(--rose)">proposed</span></div><h2 id="h-hm">Baseline + learned residual = <em class="r">corrected map</em>.</h2><p class="lede">Slide to blend a synthetic residual field into a synthetic gprop-like baseline. Move the probe with a pointer, or focus the map and use the arrow keys. All numbers are illustrative, and no improvement in accuracy is claimed.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">10</div><div><div class="eyebrow">Corrected signal map · <span style="color:var(--rose)">proposed</span></div><h3 id="h-hm">Baseline + learned residual = <em class="r">corrected map</em>.</h3><p class="lede">Slide to blend a synthetic residual field into a synthetic gprop-like baseline. Move the probe with a pointer, or focus the map and use the arrow keys. All numbers are illustrative, and no improvement in accuracy is claimed.</p></div></div>
   <div class="cols wide">
     <div class="panel prop rv">
       <canvas id="hm" width="640" height="400" tabindex="0" aria-label="Synthetic signal heatmap. Use arrow keys to move the probe." style="width:100%;height:auto;border-radius:10px;cursor:crosshair"></canvas>
@@ -908,9 +920,9 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 </div>
 
 <!-- 11 CODE -->
-<div class="sec chapter" id="code">
+</section><section class="sec group" id="source" aria-labelledby="group-source"><div class="group-head"><span class="group-num">06</span><h2 id="group-source">Code &amp; source walkthroughs</h2></div><div class="sec chapter" id="code">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">11</div><div><div class="eyebrow">Interactive code</div><h2 id="h-code">Real lines, clearly marked <em>pseudocode</em>.</h2><p class="lede">Each tab is either verbatim source with a copyable <span class="mono">commit:path:lines</span> ref or labelled pseudocode for a proposed piece. Copy works on all of them.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">11</div><div><div class="eyebrow">Interactive code</div><h3 id="h-code">Real lines, clearly marked <em>pseudocode</em>.</h3><p class="lede">Each tab is either verbatim source with a copyable <span class="mono">commit:path:lines</span> ref or labelled pseudocode for a proposed piece. Copy works on all of them.</p></div></div>
   <div class="panel rv">
     <div class="tabs" role="tablist" aria-label="Code samples" id="codeTabs"></div>
     <noscript><p class="small muted">Code samples need JavaScript. Source refs: d5b621c:prop/prop.c:266-279 (best-server loop), d5b621c:prop/diffraction.c:486-500 (J(v)), aab09f8:prop.c:402-427 (Bob residual target), examples/gprop_ml_demo.py:77-105 (synthetic demo, local working copy on base d5b621c).</p></noscript>
@@ -922,7 +934,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 12 SCRIPT WALKTHROUGHS -->
 <div class="sec chapter" id="walk">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">12</div><div><div class="eyebrow">Data theater · every source file</div><h2 id="h-walk">Watch each file <em>move its data</em>, stage by stage.</h2><p class="lede">All 64 gprop source files in 103 revisions, 482 stages. Each stage shows illustrative input becoming output on a large stage, linked to the exact lines that do it, with the complete file one click away. Your browser runs none of gprop's code; the illustrations are computed from small made-up inputs.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">12</div><div><div class="eyebrow">Data theater · every source file</div><h3 id="h-walk">Watch each file <em>move its data</em>, stage by stage.</h3><p class="lede">All 64 gprop source files in 103 revisions, 482 stages. Each stage shows illustrative input becoming output on a large stage, linked to the exact lines that do it, with the complete file one click away. Your browser runs none of gprop's code; the illustrations are computed from small made-up inputs.</p></div></div>
 </div>
 <div class="dt-wide">
   <div class="dt-facts rv">
@@ -978,7 +990,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 13 FILES -->
 <div class="sec chapter" id="files">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">13</div><div><div class="eyebrow">Major files explorer</div><h2 id="h-files">Every file that <em>matters</em>, searchable.</h2><p class="lede">For each file: what it does, what goes in, what it transforms and what comes out, with copyable refs to pinned line ranges. Open a card for the details.</p></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">13</div><div><div class="eyebrow">Major files explorer</div><h3 id="h-files">Every file that <em>matters</em>, searchable.</h3><p class="lede">For each file: what it does, what goes in, what it transforms and what comes out, with copyable refs to pinned line ranges. Open a card for the details.</p></div></div>
   <div class="xbar rv">
     <label class="sr" for="xq">Search files, functions and descriptions</label>
     <input class="search" id="xq" type="search" placeholder="Search files, functions, outputs… e.g. RANSAC, heatmap.csv, residual" autocomplete="off">
@@ -993,7 +1005,7 @@ div.sec.chapter{padding:var(--sec) 0 0;scroll-margin-top:64px}
 <!-- 14 EVIDENCE -->
 <div class="sec chapter" id="evidence">
 <div class="wrap">
-  <div class="sec-head rv"><div class="num" aria-hidden="true">14</div><div><div class="eyebrow">Reproducibility &amp; evidence</div><h2 id="h-ev">Every claim, <em>pinned</em>.</h2></div></div>
+  <div class="sec-head rv"><div class="num" aria-hidden="true">14</div><div><div class="eyebrow">Reproducibility &amp; evidence</div><h3 id="h-ev">Every claim, <em>pinned</em>.</h3></div></div>
   <div class="cols three">
     <div class="panel rv"><h3>Pinned revisions</h3><p class="small muted" style="margin:0 0 10px">Every source reference on this page is a copyable <span class="mono">commit:path:lines</span> ref into the gprop repository. The commits and paths exist locally; open one with <span class="mono">git show &lt;commit&gt;:&lt;path&gt;</span> in a gprop checkout.</p><dl class="kv small">
       <dt>local</dt><dd><span class="mono" style="user-select:all;overflow-wrap:anywhere">d5b621c9e360b81e5beff37e9e8d314a17c0b42c</span> · fix/tree-plane-cluster-loading</dd>

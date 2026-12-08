@@ -1,6 +1,6 @@
 # gprop + preprop — Code Visual
 
-A self-contained interactive code explainer for gprop and its preprocessing pipeline. The page is organized as one continuous explainer, with the pipeline, interactive visuals, code and Data Theater nested inside it. The Data Theater covers 64 Python, C and C++ files across 103 source snapshots, with 482 source-backed stages and a full-source reader. It illustrates LiDAR preprocessing, the native simulation, heatmap export, field logging and the synthetic ML correction demo.
+A self-contained interactive code explainer for gprop and its preprocessing pipeline. The page is organized into six top-level sections: overview and data, preprocessing, simulation, measurement comparison, ML correction and maps, and source walkthroughs. The Data Theater covers 64 Python, C and C++ files across 103 source snapshots, with 482 source-backed stages and a full-source reader. It illustrates LiDAR preprocessing, the native simulation, heatmap export, field logging and the synthetic ML correction demo.
 
 ## Deploy to Vercel
 
